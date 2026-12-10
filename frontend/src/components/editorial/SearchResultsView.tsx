@@ -15,6 +15,7 @@ import {
   formatDosageFormLabel,
   formatPriceTypeLabel,
   formatVerificationLabel,
+  resolveMedicinePricing,
 } from '@/lib/medicinePricing';
 import {
   SearchResultItem,
@@ -592,6 +593,187 @@ export function SearchResultsView() {
             </div>
           ) : (
             <div className="mt-6 space-y-10">
+              {referenceMed && (() => {
+                const searchedPricing = resolveMedicinePricing(referenceMed, locale);
+                const searchedMfr = isBn
+                  ? referenceMed.manufacturerBn || referenceMed.manufacturer || '—'
+                  : referenceMed.manufacturer || '—';
+                const searchedFormLabel = formatDosageFormLabel(
+                  referenceMed.dosageForm,
+                  referenceMed.dosageFormBn,
+                  locale
+                );
+                const searchedIndications = isBn
+                  ? referenceMed.indicationsSummaryBn || referenceMed.indicationsSummary
+                  : referenceMed.indicationsSummary;
+                const searchedSafety = isBn
+                  ? referenceMed.safetyAdviceBn || referenceMed.safetyAdvice
+                  : referenceMed.safetyAdvice;
+
+                return (
+                  <section
+                    aria-label={isBn ? 'আপনার অনুসন্ধানকৃত ওষুধ' : 'Searched medicine details'}
+                    className={`${styles.mobileLedgerCardSelected} rounded-xl p-4 sm:p-6`}
+                    style={{ border: '1px solid var(--mc-hairline-strong)' }}
+                  >
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <span className={styles.eyebrow}>
+                        {isBn ? 'আপনার অনুসন্ধানকৃত ওষুধ' : 'SEARCHED MEDICINE'}
+                      </span>
+                      {referenceMed.therapeuticClass && (
+                        <span
+                          className="rounded px-2 py-0.5 text-[11px] font-medium"
+                          style={{
+                            backgroundColor: 'var(--mc-lavender-mist)',
+                            color: 'var(--mc-ink-secondary)',
+                            border: '1px solid var(--mc-hairline)',
+                          }}
+                        >
+                          {isBn
+                            ? referenceMed.therapeuticClassBn || referenceMed.therapeuticClass
+                            : referenceMed.therapeuticClass}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <p
+                          className="text-sm font-semibold sm:text-base"
+                          style={{ color: 'var(--mc-ink-secondary)' }}
+                        >
+                          {searchedMfr}
+                        </p>
+                        <div className="flex flex-wrap items-baseline gap-x-2">
+                          <h2
+                            className={`${styles.serifHeading} text-xl font-bold sm:text-2xl`}
+                            style={{ color: 'var(--mc-ink)' }}
+                          >
+                            {referenceMed.brandName}
+                          </h2>
+                          {isBn &&
+                            referenceMed.brandNameBn &&
+                            referenceMed.brandNameBn !== referenceMed.brandName && (
+                              <span className="text-xs sm:text-sm" style={{ color: 'var(--mc-ink-muted)' }}>
+                                ({referenceMed.brandNameBn})
+                              </span>
+                            )}
+                        </div>
+                        <p className="text-sm font-medium" style={{ color: 'var(--mc-accent)' }}>
+                          {[referenceMed.genericName, referenceMed.strength, searchedFormLabel]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                        {(referenceMed.route || referenceMed.releaseMechanism || referenceMed.registrationNumber) && (
+                          <p className="text-xs" style={{ color: 'var(--mc-ink-muted)' }}>
+                            {[
+                              referenceMed.route,
+                              referenceMed.releaseMechanism,
+                              referenceMed.registrationNumber,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        )}
+                      </div>
+
+                      <div
+                        className={`${styles.tabularNum} shrink-0 border-t pt-3 sm:border-t-0 sm:pt-0 sm:text-right`}
+                        style={{ borderColor: 'var(--mc-hairline)' }}
+                      >
+                        {searchedPricing.unitPrice !== null ? (
+                          <>
+                            <div
+                              className="text-2xl font-bold leading-tight sm:text-3xl"
+                              style={{ color: 'var(--mc-ink)' }}
+                            >
+                              {formatBDT(searchedPricing.unitPrice, locale)}
+                              <span
+                                className="ml-1 text-sm font-semibold"
+                                style={{ color: 'var(--mc-accent)' }}
+                              >
+                                / {searchedPricing.unitShortLabel}
+                              </span>
+                            </div>
+                            <div className="mt-0.5 text-xs font-medium" style={{ color: 'var(--mc-ink-muted)' }}>
+                              {searchedPricing.unitLongLabel}
+                            </div>
+                          </>
+                        ) : (
+                          <div className="text-sm font-medium" style={{ color: 'var(--mc-ink-muted)' }}>
+                            {isBn ? 'প্রতি পিস দাম নেই' : 'Per-piece price unavailable'}
+                          </div>
+                        )}
+                        <div className="mt-1.5 text-xs" style={{ color: 'var(--mc-ink-muted)' }}>
+                          {isBn ? 'প্যাক MRP: ' : 'Pack MRP: '}
+                          <strong className="font-semibold" style={{ color: 'var(--mc-ink-secondary)' }}>
+                            {searchedPricing.packMrp !== null
+                              ? formatBDT(searchedPricing.packMrp, locale)
+                              : '—'}
+                          </strong>
+                          {searchedPricing.packSizeLabel ? ` · ${searchedPricing.packSizeLabel}` : ''}
+                        </div>
+                      </div>
+                    </div>
+
+                    {(searchedIndications || searchedSafety) && (
+                      <div
+                        className="mt-4 grid gap-3 border-t pt-3.5 text-xs leading-relaxed sm:grid-cols-2"
+                        style={{ borderColor: 'var(--mc-hairline)', color: 'var(--mc-ink-secondary)' }}
+                      >
+                        {searchedIndications && (
+                          <div>
+                            <span className="font-semibold" style={{ color: 'var(--mc-ink)' }}>
+                              {isBn ? 'ব্যবহারের ক্ষেত্র: ' : 'Indications: '}
+                            </span>
+                            {searchedIndications}
+                          </div>
+                        )}
+                        {searchedSafety && (
+                          <div>
+                            <span className="font-semibold" style={{ color: 'var(--mc-ink)' }}>
+                              {isBn ? 'সতর্কতা: ' : 'Safety note: '}
+                            </span>
+                            {searchedSafety}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <div
+                      className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-3"
+                      style={{ borderColor: 'var(--mc-hairline)' }}
+                    >
+                      <span className="text-[11px]" style={{ color: 'var(--mc-ink-muted)' }}>
+                        {referenceMed.dataSource || '—'}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setCalculatorMedicineId(referenceMed.id)}
+                          className={`${styles.focusRing} inline-flex min-h-[36px] cursor-pointer items-center rounded-md px-3.5 text-xs font-semibold text-white`}
+                          style={{ backgroundColor: 'var(--mc-accent)' }}
+                        >
+                          {isBn ? 'খরচ হিসাব করুন' : 'Calculate Cost'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDetailMedicineId(referenceMed.id)}
+                          className={`${styles.focusRing} inline-flex min-h-[36px] cursor-pointer items-center rounded-md px-3.5 text-xs font-medium`}
+                          style={{
+                            backgroundColor: 'var(--mc-paper)',
+                            color: 'var(--mc-ink)',
+                            border: '1px solid var(--mc-hairline-strong)',
+                          }}
+                        >
+                          {isBn ? 'সম্পূর্ণ বিস্তারিত দেখুন' : 'View Full Details'}
+                        </button>
+                      </div>
+                    </div>
+                  </section>
+                );
+              })()}
+
               {referenceMed && exactMatches.length > 0 && (
                 <div>
                   <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
