@@ -106,6 +106,7 @@
 /* Band 1: Editorial Entry & Search Workbench — soft ice-blue + restrained lavender depth */
 .heroBand {
   position: relative;
+  z-index: 30;
   background-image:
     radial-gradient(60% 75% at 6% 0%, rgba(229, 223, 244, 0.45) 0%, rgba(229, 223, 244, 0) 70%),
     radial-gradient(54% 70% at 94% 10%, rgba(219, 234, 254, 0.4) 0%, rgba(219, 234, 254, 0) 68%);

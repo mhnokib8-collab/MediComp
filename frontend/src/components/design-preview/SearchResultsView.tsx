@@ -1,0 +1,591 @@
+'use client';
+
+import React, { useMemo, useState, useEffect } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { ArrowLeft, ChevronDown } from 'lucide-react';
+import { MEDICINES } from '@/data/bangladeshMedicines';
+import { formatBDT, formatNumberBn } from '@/lib/utils';
+import styles from '@/app/design-preview/preview.module.css';
+import {
+  PreviewLocale,
+  SearchScope,
+  describeFormulationDifference,
+  formatDosageFormLabel,
+  formatPriceTypeLabel,
+  formatVerificationLabel,
+} from './types';
+import {
+  SearchResultItem,
+  buildSearchUrl,
+  executeMedicineSearch,
+  partitionByReferenceFormulation,
+  sortByUnitPrice,
+} from './searchEngine';
+import { MedicineSearchBar } from './MedicineSearchBar';
+import { EditorialFooter } from './EditorialFooter';
+
+type SortMode = 'unit_asc' | 'unit_desc' | 'brand_asc';
+
+export function SearchResultsView() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const urlQ = (searchParams.get('q') || '').trim();
+  const urlScopeParam = searchParams.get('scope') || 'all';
+  const urlScope: SearchScope =
+    urlScopeParam === 'brand' ||
+    urlScopeParam === 'generic' ||
+    urlScopeParam === 'manufacturer'
+      ? urlScopeParam
+      : 'all';
+  const urlForm = searchParams.get('form') || 'all';
+  const urlId = searchParams.get('id') || '';
+  const urlLang: PreviewLocale = searchParams.get('lang') === 'en' ? 'en' : 'bn';
+
+  const [locale, setLocale] = useState<PreviewLocale>(urlLang);
+  const [sortMode, setSortMode] = useState<SortMode>('unit_asc');
+
+  useEffect(() => {
+    setLocale(urlLang);
+  }, [urlLang]);
+
+  const isBn = locale === 'bn';
+
+  const handleChangeLocale = (nextLocale: PreviewLocale) => {
+    setLocale(nextLocale);
+    const nextUrl = buildSearchUrl({
+      q: urlQ,
+      scope: urlScope,
+      form: urlForm,
+      id: urlId || undefined,
+      lang: nextLocale,
+    });
+    router.replace(nextUrl);
+  };
+
+  // Look up explicit reference medicine when ?id=... is present
+  const explicitReference = useMemo(() => {
+    if (!urlId) return null;
+    return MEDICINES.find((m) => m.id === urlId) || null;
+  }, [urlId]);
+
+  // Execute search over real MEDICINES dataset
+  const searchOutcome = useMemo(() => {
+    if (!urlQ && urlForm === 'all' && !explicitReference) {
+      return { items: [] as SearchResultItem[], totalCount: 0 };
+    }
+    const res = executeMedicineSearch(MEDICINES, urlQ, urlScope, urlForm, locale);
+    return {
+      items: sortByUnitPrice(res.items, sortMode),
+      totalCount: res.totalCount,
+    };
+  }, [urlQ, urlScope, urlForm, locale, sortMode, explicitReference]);
+
+  // If an explicit medicine was selected OR if the query uniquely identifies a single brand/generic
+  // with exact matches, partition into Exact Formulation Matches vs Other Results so unrelated
+  // formulations are never conflated.
+  const { referenceMed, exactMatches, otherResults } = useMemo(() => {
+    if (explicitReference) {
+      const partitioned = partitionByReferenceFormulation(
+        explicitReference,
+        MEDICINES,
+        locale
+      );
+      return {
+        referenceMed: explicitReference,
+        exactMatches: sortByUnitPrice(partitioned.exactMatches, sortMode),
+        otherResults: sortByUnitPrice(partitioned.otherSameGeneric, sortMode),
+      };
+    }
+
+    // Check if search results all share one generic & formulation, or if top brand match has exact peers
+    if (searchOutcome.items.length > 0 && urlScope !== 'manufacturer') {
+      const ranked = executeMedicineSearch(MEDICINES, urlQ, urlScope, urlForm, locale).items;
+      ranked.sort((a, b) => b.relevanceScore - a.relevanceScore);
+      const top = ranked[0];
+      // Only auto-group into an exact formulation comparison when the top hit is a strong brand/generic match
+      if (top && top.relevanceScore >= 80) {
+        const partitioned = partitionByReferenceFormulation(top.med, MEDICINES, locale);
+        const exactIds = new Set(partitioned.exactMatches.map((x) => x.med.id));
+        const remaining = searchOutcome.items.filter((x) => !exactIds.has(x.med.id));
+        return {
+          referenceMed: top.med,
+          exactMatches: sortByUnitPrice(partitioned.exactMatches, sortMode),
+          otherResults: sortByUnitPrice(remaining, sortMode),
+        };
+      }
+    }
+
+    return {
+      referenceMed: null,
+      exactMatches: [] as SearchResultItem[],
+      otherResults: searchOutcome.items,
+    };
+  }, [explicitReference, searchOutcome.items, urlQ, urlScope, urlForm, locale, sortMode]);
+
+  const totalDisplayed = exactMatches.length + otherResults.length;
+
+  const renderResultCard = (
+    item: SearchResultItem,
+    options: { isExactGroup: boolean; refMed: typeof referenceMed }
+  ) => {
+    const { med, pricing } = item;
+    const isSelectedRef = options.refMed?.id === med.id;
+    const verificationLabel = formatVerificationLabel(med.verificationStatus, locale);
+    const priceTypeLabel = formatPriceTypeLabel(med.priceType, locale);
+    const mfrName = isBn
+      ? med.manufacturerBn || med.manufacturer || '—'
+      : med.manufacturer || '—';
+    const strengthForm = [
+      med.strength,
+      formatDosageFormLabel(med.dosageForm, med.dosageFormBn, locale),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
+    const diffs =
+      !options.isExactGroup &&
+      options.refMed &&
+      med.genericName.toLowerCase() === options.refMed.genericName.toLowerCase()
+        ? describeFormulationDifference(options.refMed, med, locale)
+        : [];
+
+    return (
+      <article
+        key={med.id}
+        className={`${styles.mobileLedgerCard} ${
+          isSelectedRef ? styles.mobileLedgerCardSelected : ''
+        } rounded-xl px-4 py-4 sm:px-5 sm:py-4`}
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+          {/* Left: Strict 1-2-3-4 Visual Hierarchy */}
+          <div className="min-w-0 flex-1">
+            {/* 1. Manufacturer Name — Highest Visual Priority */}
+            <h3
+              className="text-base font-bold leading-snug sm:text-[1.0625rem]"
+              style={{ color: 'var(--mc-ink)' }}
+            >
+              {mfrName}
+            </h3>
+
+            {/* 2. Brand Name */}
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+              <span
+                className="text-sm font-semibold sm:text-base"
+                style={{ color: 'var(--mc-accent)' }}
+              >
+                {med.brandName}
+              </span>
+              {isBn && med.brandNameBn && med.brandNameBn !== med.brandName && (
+                <span className="text-xs" style={{ color: 'var(--mc-ink-muted)' }}>
+                  ({med.brandNameBn})
+                </span>
+              )}
+              {isSelectedRef && (
+                <span
+                  className="rounded px-1.5 py-0.5 text-[11px] font-semibold"
+                  style={{
+                    backgroundColor: 'var(--mc-lavender-soft)',
+                    color: 'var(--mc-accent)',
+                  }}
+                >
+                  {isBn ? 'নির্বাচিত' : 'Selected'}
+                </span>
+              )}
+            </div>
+
+            {/* 3. Generic Name */}
+            <div className="mt-1 text-xs sm:text-sm" style={{ color: 'var(--mc-ink-secondary)' }}>
+              <span style={{ color: 'var(--mc-ink-muted)' }}>
+                {isBn ? 'জেনেরিক: ' : 'Generic: '}
+              </span>
+              <span className="font-medium">{med.genericName || '—'}</span>
+            </div>
+
+            {/* 4. Strength & Dosage Form */}
+            <div className="mt-0.5 text-xs sm:text-sm" style={{ color: 'var(--mc-ink-muted)' }}>
+              {strengthForm || '—'}
+              {med.route || med.releaseMechanism
+                ? ` · ${[med.route, med.releaseMechanism].filter(Boolean).join(' · ')}`
+                : ''}
+            </div>
+
+            {diffs.length > 0 && (
+              <div className="mt-1.5 text-xs font-medium" style={{ color: 'var(--mc-accent)' }}>
+                {diffs.join(', ')}
+              </div>
+            )}
+          </div>
+
+          {/* Right: 5. Prominent Per-Piece Price + 6. Secondary Pack MRP & Size */}
+          <div className={`${styles.tabularNum} shrink-0 sm:min-w-[210px] sm:text-right`}>
+            {/* 5. Primary Price per Individual Unit */}
+            <div
+              className="border-t pt-3 sm:border-t-0 sm:pt-0"
+              style={{ borderColor: 'var(--mc-hairline)' }}
+            >
+              {pricing.unitPrice !== null ? (
+                <>
+                  <div
+                    className="text-xl font-bold leading-tight sm:text-2xl"
+                    style={{ color: 'var(--mc-ink)' }}
+                  >
+                    {formatBDT(pricing.unitPrice, locale)}
+                    <span
+                      className="ml-1 text-xs font-semibold sm:text-sm"
+                      style={{ color: 'var(--mc-accent)' }}
+                    >
+                      / {pricing.unitShortLabel}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 text-xs font-medium" style={{ color: 'var(--mc-ink-muted)' }}>
+                    {pricing.unitLongLabel}
+                  </div>
+                </>
+              ) : (
+                <div className="text-sm font-medium" style={{ color: 'var(--mc-ink-muted)' }}>
+                  {isBn ? 'প্রতি পিস দাম নেই' : 'Per-piece price unavailable'}
+                </div>
+              )}
+
+              {/* 6. Secondary Pack MRP & Pack Size */}
+              <div
+                className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-xs sm:justify-end"
+                style={{ color: 'var(--mc-ink-muted)' }}
+              >
+                <span>
+                  {isBn ? 'প্যাক MRP: ' : 'Pack MRP: '}
+                  <strong className="font-medium" style={{ color: 'var(--mc-ink-secondary)' }}>
+                    {pricing.packMrp !== null ? formatBDT(pricing.packMrp, locale) : '—'}
+                  </strong>
+                </span>
+                {pricing.packSizeLabel && (
+                  <span>
+                    {isBn ? 'প্যাক সাইজ: ' : 'Pack size: '}
+                    {pricing.packSizeLabel}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer Metadata & Compare Exact Formulation Action */}
+        <div
+          className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2.5 text-[11px]"
+          style={{
+            borderTop: '1px solid var(--mc-hairline)',
+            color: 'var(--mc-ink-muted)',
+          }}
+        >
+          <div className="min-w-0">
+            <span style={{ color: 'var(--mc-ink-secondary)' }}>{med.dataSource || '—'}</span>
+            {[priceTypeLabel, verificationLabel, med.registrationNumber].filter(Boolean).length >
+              0 && (
+              <span>
+                {' · '}
+                {[priceTypeLabel, verificationLabel, med.registrationNumber]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            )}
+          </div>
+
+          {!isSelectedRef && (
+            <button
+              type="button"
+              onClick={() => {
+                router.push(
+                  buildSearchUrl({
+                    q: med.brandName,
+                    id: med.id,
+                    lang: locale,
+                  })
+                );
+              }}
+              className={`${styles.focusRing} shrink-0 cursor-pointer border-b pb-0.5 text-xs font-medium`}
+              style={{
+                color: 'var(--mc-accent)',
+                borderColor: 'var(--mc-hairline-strong)',
+              }}
+            >
+              {isBn ? 'এই ফর্মুলেশন তুলনা করুন' : 'Compare this formulation'}
+            </button>
+          )}
+        </div>
+      </article>
+    );
+  };
+
+  return (
+    <div lang={locale} className={locale === 'bn' ? styles.langBn : undefined}>
+      {/* Sticky Editorial Masthead */}
+      <header className={styles.masthead}>
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3.5 py-2.5 sm:px-6 sm:py-3.5 lg:px-8">
+          <Link
+            href="/design-preview"
+            className={`${styles.focusRing} inline-flex min-h-[40px] items-center gap-2 text-left`}
+          >
+            <span
+              className="h-2 w-2 shrink-0 rounded-full sm:h-2.5 sm:w-2.5"
+              style={{ backgroundColor: 'var(--mc-accent)' }}
+              aria-hidden="true"
+            />
+            <span
+              className={`${styles.serifHeading} whitespace-nowrap text-base sm:text-xl`}
+              style={{ color: 'var(--mc-ink)' }}
+            >
+              MediCompare BD
+            </span>
+          </Link>
+
+          <div className="flex items-center gap-3">
+            <Link
+              href="/design-preview"
+              className={`${styles.focusRing} hidden items-center gap-1.5 text-sm font-medium sm:inline-flex`}
+              style={{ color: 'var(--mc-ink-secondary)' }}
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              {isBn ? 'হোমপেজ' : 'Home'}
+            </Link>
+
+            <div
+              role="group"
+              aria-label={isBn ? 'ভাষা নির্বাচন করুন' : 'Select language'}
+              className="inline-flex shrink-0 items-center rounded-md p-0.5"
+              style={{
+                backgroundColor: 'var(--mc-lavender-mist)',
+                border: '1px solid var(--mc-hairline)',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => handleChangeLocale('bn')}
+                aria-pressed={isBn}
+                className={`${styles.focusRing} min-h-[34px] cursor-pointer rounded px-2.5 text-xs font-medium transition-colors sm:min-h-[36px] sm:px-3 sm:text-sm`}
+                style={
+                  isBn
+                    ? {
+                        backgroundColor: 'var(--mc-paper)',
+                        color: 'var(--mc-ink)',
+                        boxShadow: '0 1px 2px rgba(25, 32, 56, 0.08)',
+                      }
+                    : { color: 'var(--mc-ink-muted)' }
+                }
+              >
+                বাংলা
+              </button>
+              <button
+                type="button"
+                onClick={() => handleChangeLocale('en')}
+                aria-pressed={!isBn}
+                className={`${styles.focusRing} min-h-[34px] cursor-pointer rounded px-2.5 text-xs font-medium transition-colors sm:min-h-[36px] sm:px-3 sm:text-sm`}
+                style={
+                  !isBn
+                    ? {
+                        backgroundColor: 'var(--mc-paper)',
+                        color: 'var(--mc-ink)',
+                        boxShadow: '0 1px 2px rgba(25, 32, 56, 0.08)',
+                      }
+                    : { color: 'var(--mc-ink-muted)' }
+                }
+              >
+                EN
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="min-h-[72vh]">
+        {/* Top Search Band with Pre-filled Query & Live Autocomplete */}
+        <section className={styles.heroBand}>
+          <div className="mx-auto max-w-6xl px-3.5 py-6 sm:px-6 sm:py-8 lg:px-8">
+            <MedicineSearchBar
+              locale={locale}
+              medicines={MEDICINES}
+              initialQuery={urlQ}
+              initialScope={urlScope}
+              initialDosageForm={urlForm}
+              compact
+            />
+          </div>
+        </section>
+
+        {/* Results Section */}
+        <section className="mx-auto max-w-6xl px-3.5 py-8 sm:px-6 sm:py-10 lg:px-8">
+          {/* Results Heading, Count & Sort */}
+          <div
+            className="flex flex-col gap-3 pb-5 sm:flex-row sm:items-end sm:justify-between"
+            style={{ borderBottom: '1px solid var(--mc-hairline)' }}
+          >
+            <div>
+              <h1
+                className={`${styles.serifHeading} text-2xl sm:text-3xl`}
+                style={{ color: 'var(--mc-ink)' }}
+              >
+                {urlQ
+                  ? isBn
+                    ? `“${urlQ}” এর অনুসন্ধান ফলাফল`
+                    : `Search results for “${urlQ}”`
+                  : isBn
+                    ? 'ওষুধ অনুসন্ধান ফলাফল'
+                    : 'Medicine search results'}
+              </h1>
+              <p className="mt-1 text-sm" style={{ color: 'var(--mc-ink-muted)' }}>
+                {isBn
+                  ? `মোট ${formatNumberBn(totalDisplayed)}টি রেকর্ড পাওয়া গেছে — প্রতি পিস কম দাম অনুযায়ী সাজানো`
+                  : `${totalDisplayed.toLocaleString()} records found — ordered by lowest per-piece price`}
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 sm:justify-end">
+              <label
+                htmlFor="results-sort"
+                className="text-xs font-medium"
+                style={{ color: 'var(--mc-ink-muted)' }}
+              >
+                {isBn ? 'সাজান:' : 'Sort:'}
+              </label>
+              <div className="relative">
+                <select
+                  id="results-sort"
+                  value={sortMode}
+                  onChange={(e) => setSortMode(e.target.value as SortMode)}
+                  className={`${styles.focusRing} cursor-pointer appearance-none rounded-md bg-white py-2 pl-3 pr-8 text-xs leading-snug sm:text-sm`}
+                  style={{
+                    color: 'var(--mc-ink)',
+                    border: '1px solid var(--mc-hairline-strong)',
+                  }}
+                >
+                  <option value="unit_asc">
+                    {isBn ? 'প্রতি পিস দাম (কম থেকে বেশি)' : 'Per-piece price (low to high)'}
+                  </option>
+                  <option value="unit_desc">
+                    {isBn ? 'প্রতি পিস দাম (বেশি থেকে কম)' : 'Per-piece price (high to low)'}
+                  </option>
+                  <option value="brand_asc">
+                    {isBn ? 'ব্র্যান্ড নাম (A–Z)' : 'Brand name (A–Z)'}
+                  </option>
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+                  style={{ color: 'var(--mc-ink-muted)' }}
+                  aria-hidden="true"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Empty State */}
+          {totalDisplayed === 0 ? (
+            <div
+              className={`${styles.ledgerSurface} mt-6 rounded-xl px-6 py-12 text-center`}
+            >
+              <p className="text-base font-semibold" style={{ color: 'var(--mc-ink)' }}>
+                {urlQ
+                  ? isBn
+                    ? `“${urlQ}” এর জন্য কোনো ওষুধের রেকর্ড পাওয়া যায়নি।`
+                    : `No medicine records found for “${urlQ}”.`
+                  : isBn
+                    ? 'ওষুধ খুঁজতে উপরের সার্চ বক্সে ব্র্যান্ড, জেনেরিক বা কোম্পানির নাম লিখুন।'
+                    : 'Enter a brand name, generic INN, or manufacturer in the search bar above.'}
+              </p>
+              <p className="mt-2 text-sm" style={{ color: 'var(--mc-ink-muted)' }}>
+                {isBn
+                  ? 'উদাহরণ হিসেবে Napa, Nexum, Paracetamol বা Esomeprazole লিখে অনুসন্ধান করুন।'
+                  : 'Try searching for Napa, Nexum, Paracetamol, or Esomeprazole.'}
+              </p>
+            </div>
+          ) : (
+            <div className="mt-6 space-y-10">
+              {/* Group 1: Exact Formulation Matches (strictly same generic, strength, form, route, release) */}
+              {referenceMed && exactMatches.length > 0 && (
+                <div>
+                  <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                    <h2
+                      className="text-base font-semibold sm:text-lg"
+                      style={{ color: 'var(--mc-ink)' }}
+                    >
+                      {isBn
+                        ? `একই ফর্মুলেশনের তুলনা (${formatNumberBn(exactMatches.length)})`
+                        : `Exact formulation matches (${exactMatches.length})`}
+                    </h2>
+                    <span className="text-xs" style={{ color: 'var(--mc-ink-muted)' }}>
+                      {[
+                        referenceMed.genericName,
+                        referenceMed.strength,
+                        formatDosageFormLabel(
+                          referenceMed.dosageForm,
+                          referenceMed.dosageFormBn,
+                          locale
+                        ),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </div>
+
+                  <p
+                    className="mb-4 rounded-md px-3 py-2 text-xs leading-relaxed"
+                    style={{
+                      backgroundColor: 'rgba(243, 247, 252, 0.9)',
+                      borderLeft: '2px solid var(--mc-accent)',
+                      color: 'var(--mc-ink-secondary)',
+                    }}
+                  >
+                    {isBn
+                      ? 'দ্রষ্টব্য: নিচের ওষুধগুলোর জেনেরিক উপাদান, মাত্রা, ডোজেজ ফর্ম, প্রয়োগপথ ও রিলিজ মেকানিজম এক। তবে ওষুধ পরিবর্তনের আগে রেজিস্টার্ড চিকিৎসকের পরামর্শ নিন।'
+                      : 'Note: These entries share the exact generic molecule, strength, dosage form, route, and release mechanism. Always consult a registered doctor before changing a prescribed brand.'}
+                  </p>
+
+                  <div className="space-y-3">
+                    {exactMatches.map((item) =>
+                      renderResultCard(item, { isExactGroup: true, refMed: referenceMed })
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Group 2: Other Matching Results / Other Formulations */}
+              {otherResults.length > 0 && (
+                <div>
+                  <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                    <h2
+                      className="text-base font-semibold sm:text-lg"
+                      style={{ color: 'var(--mc-ink)' }}
+                    >
+                      {referenceMed
+                        ? isBn
+                          ? `অন্যান্য মাত্রা, ডোজেজ ফর্ম বা মিল পাওয়া রেকর্ড (${formatNumberBn(otherResults.length)})`
+                          : `Other strengths, forms, or matching records (${otherResults.length})`
+                        : isBn
+                          ? `মিল পাওয়া ওষুধের তালিকা (${formatNumberBn(otherResults.length)})`
+                          : `Matching medicines (${otherResults.length})`}
+                    </h2>
+                    {referenceMed && (
+                      <span className="text-xs" style={{ color: 'var(--mc-ink-muted)' }}>
+                        {isBn
+                          ? 'এগুলো সরাসরি একই ফর্মুলেশন নয়'
+                          : 'Not direct exact-formulation matches'}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="space-y-3">
+                    {otherResults.map((item) =>
+                      renderResultCard(item, { isExactGroup: false, refMed: referenceMed })
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      </main>
+
+      <EditorialFooter locale={locale} />
+    </div>
+  );
+}
