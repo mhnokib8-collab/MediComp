@@ -23,6 +23,7 @@ interface FormulationComparisonLedgerProps {
   selectedMedicine: Medicine;
   onSelectMedicine: (medicine: Medicine) => void;
   onViewDetails?: (medicine: Medicine) => void;
+  onOpenCalculator?: (medicine: Medicine) => void;
 }
 
 type LedgerTab = 'exact' | 'other';
@@ -39,6 +40,7 @@ export function FormulationComparisonLedger({
   selectedMedicine,
   onSelectMedicine,
   onViewDetails,
+  onOpenCalculator,
 }: FormulationComparisonLedgerProps) {
   const isBn = locale === 'bn';
   const [activeTab, setActiveTab] = useState<LedgerTab>('exact');
@@ -511,18 +513,35 @@ export function FormulationComparisonLedger({
                                 .filter(Boolean)
                                 .join(' · ') || '—'}
                             </div>
-                            {onViewDetails && (
-                              <button
-                                type="button"
-                                onClick={() => onViewDetails(med)}
-                                className={`${styles.focusRing} mt-2 cursor-pointer border-b pb-0.5 text-xs font-medium`}
-                                style={{
-                                  color: 'var(--mc-accent)',
-                                  borderColor: 'var(--mc-hairline-strong)',
-                                }}
-                              >
-                                {isBn ? 'বিস্তারিত দেখুন' : 'View Details'}
-                              </button>
+                            {(onViewDetails || onOpenCalculator) && (
+                              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                                {onOpenCalculator && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenCalculator(med)}
+                                    className={`${styles.focusRing} cursor-pointer border-b pb-0.5 text-xs font-medium`}
+                                    style={{
+                                      color: 'var(--mc-accent)',
+                                      borderColor: 'var(--mc-hairline-strong)',
+                                    }}
+                                  >
+                                    {isBn ? 'খরচ হিসাব করুন' : 'Calculate Cost'}
+                                  </button>
+                                )}
+                                {onViewDetails && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onViewDetails(med)}
+                                    className={`${styles.focusRing} cursor-pointer border-b pb-0.5 text-xs font-medium`}
+                                    style={{
+                                      color: 'var(--mc-ink-secondary)',
+                                      borderColor: 'var(--mc-hairline-strong)',
+                                    }}
+                                  >
+                                    {isBn ? 'বিস্তারিত দেখুন' : 'View Details'}
+                                  </button>
+                                )}
+                              </div>
                             )}
                           </td>
                         </tr>
@@ -642,7 +661,11 @@ export function FormulationComparisonLedger({
                       </div>
                     )}
 
-                    {(med.dataSource || verificationLabel || priceTypeLabel || onViewDetails) && (
+                    {(med.dataSource ||
+                      verificationLabel ||
+                      priceTypeLabel ||
+                      onViewDetails ||
+                      onOpenCalculator) && (
                       <div
                         className="mt-2 flex flex-wrap items-center justify-between gap-2 pt-2 text-[11px] leading-snug"
                         style={{
@@ -661,18 +684,35 @@ export function FormulationComparisonLedger({
                             </span>
                           )}
                         </div>
-                        {onViewDetails && (
-                          <button
-                            type="button"
-                            onClick={() => onViewDetails(med)}
-                            className={`${styles.focusRing} shrink-0 cursor-pointer border-b pb-0.5 text-xs font-medium`}
-                            style={{
-                              color: 'var(--mc-accent)',
-                              borderColor: 'var(--mc-hairline-strong)',
-                            }}
-                          >
-                            {isBn ? 'বিস্তারিত দেখুন' : 'View Details'}
-                          </button>
+                        {(onOpenCalculator || onViewDetails) && (
+                          <div className="flex shrink-0 items-center gap-3">
+                            {onOpenCalculator && (
+                              <button
+                                type="button"
+                                onClick={() => onOpenCalculator(med)}
+                                className={`${styles.focusRing} cursor-pointer border-b pb-0.5 text-xs font-medium`}
+                                style={{
+                                  color: 'var(--mc-accent)',
+                                  borderColor: 'var(--mc-hairline-strong)',
+                                }}
+                              >
+                                {isBn ? 'খরচ হিসাব করুন' : 'Calculate Cost'}
+                              </button>
+                            )}
+                            {onViewDetails && (
+                              <button
+                                type="button"
+                                onClick={() => onViewDetails(med)}
+                                className={`${styles.focusRing} cursor-pointer border-b pb-0.5 text-xs font-medium`}
+                                style={{
+                                  color: 'var(--mc-ink-secondary)',
+                                  borderColor: 'var(--mc-hairline-strong)',
+                                }}
+                              >
+                                {isBn ? 'বিস্তারিত দেখুন' : 'View Details'}
+                              </button>
+                            )}
+                          </div>
                         )}
                       </div>
                     )}

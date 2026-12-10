@@ -25,6 +25,7 @@ import {
 import { MedicineSearchBar } from '@/components/editorial/MedicineSearchBar';
 import { EditorialFooter } from '@/components/editorial/EditorialFooter';
 import { EditorialMedicineDetailModal } from '@/components/editorial/EditorialMedicineDetailModal';
+import { EditorialSavingsCalculator } from '@/components/editorial/EditorialSavingsCalculator';
 
 type SortMode = 'unit_asc' | 'unit_desc' | 'brand_asc';
 
@@ -48,6 +49,7 @@ export function SearchResultsView() {
   const { locale, setLocale } = useLanguage();
   const [sortMode, setSortMode] = useState<SortMode>('unit_asc');
   const [detailMedicineId, setDetailMedicineId] = useState<string | null>(null);
+  const [calculatorMedicineId, setCalculatorMedicineId] = useState<string | null>(null);
 
   // Honor explicit ?lang=en|bn in shared URLs if provided
   useEffect(() => {
@@ -62,6 +64,11 @@ export function SearchResultsView() {
     if (!detailMedicineId) return null;
     return MEDICINES.find((m) => m.id === detailMedicineId) || null;
   }, [detailMedicineId]);
+
+  const calculatorMedicine = useMemo(() => {
+    if (!calculatorMedicineId) return null;
+    return MEDICINES.find((m) => m.id === calculatorMedicineId) || null;
+  }, [calculatorMedicineId]);
 
   const handleChangeLocale = (nextLocale: 'bn' | 'en') => {
     setLocale(nextLocale);
@@ -290,7 +297,19 @@ export function SearchResultsView() {
             )}
           </div>
 
-          <div className="flex shrink-0 items-center gap-4">
+          <div className="flex flex-wrap shrink-0 items-center gap-x-4 gap-y-1.5">
+            <button
+              type="button"
+              onClick={() => setCalculatorMedicineId(med.id)}
+              className={`${styles.focusRing} cursor-pointer border-b pb-0.5 text-xs font-medium`}
+              style={{
+                color: 'var(--mc-accent)',
+                borderColor: 'var(--mc-hairline-strong)',
+              }}
+            >
+              {isBn ? 'খরচ হিসাব করুন' : 'Calculate Cost'}
+            </button>
+
             <button
               type="button"
               onClick={() => setDetailMedicineId(med.id)}
@@ -603,6 +622,12 @@ export function SearchResultsView() {
             })
           );
         }}
+      />
+
+      <EditorialSavingsCalculator
+        medicine={calculatorMedicine}
+        medicines={MEDICINES}
+        onClose={() => setCalculatorMedicineId(null)}
       />
     </div>
   );
