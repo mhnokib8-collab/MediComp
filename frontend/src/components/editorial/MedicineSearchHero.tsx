@@ -19,7 +19,13 @@ export function MedicineSearchHero({
 
   return (
     <section id="search" className={`${styles.heroBand} ${styles.revealOnce}`}>
-      <div className="mx-auto max-w-6xl px-3.5 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-14 lg:px-8 lg:pb-20 lg:pt-16">
+      <div className={styles.heroMediaLayer} aria-hidden="true">
+        <div className={styles.heroPhotoLight} />
+        <div className={styles.heroPhotoDark} />
+        <div className={styles.heroScrim} />
+      </div>
+
+      <div className="relative z-10 mx-auto max-w-6xl px-3.5 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-14 lg:px-8 lg:pb-20 lg:pt-16">
         <div className="max-w-3xl">
           <h1
             className={`${styles.serifHeading} text-[1.75rem] sm:text-4xl lg:text-[2.75rem]`}
