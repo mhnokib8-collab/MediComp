@@ -1,0 +1,175 @@
+/* Scoped editorial design system for /design-preview only.
+   Leaves root globals.css and tailwind.config.js completely untouched. */
+
+.previewRoot {
+  --mc-paper: #ffffff;
+  --mc-ice: #f3f7fc;
+  --mc-ice-soft: #eef4fb;
+  --mc-lavender-mist: #f1eef9;
+  --mc-lavender-soft: #e6e0f5;
+  --mc-ink: #192038;
+  --mc-ink-secondary: #39415c;
+  --mc-ink-muted: #525b78;
+  --mc-accent: #5558a0;
+  --mc-accent-hover: #44478a;
+  --mc-accent-soft: rgba(85, 88, 160, 0.08);
+  --mc-hairline: rgba(85, 88, 160, 0.14);
+  --mc-hairline-strong: rgba(85, 88, 160, 0.24);
+  --mc-glass-bg: rgba(255, 255, 255, 0.78);
+  --mc-glass-border: rgba(255, 255, 255, 0.92);
+  --mc-shadow-soft: 0 12px 32px -12px rgba(25, 32, 56, 0.08),
+    0 2px 6px -1px rgba(85, 88, 160, 0.05);
+  --mc-shadow-popover: 0 20px 44px -14px rgba(25, 32, 56, 0.13),
+    0 4px 12px -2px rgba(85, 88, 160, 0.07);
+
+  min-height: 100vh;
+  background-color: var(--mc-paper);
+  color: var(--mc-ink);
+  font-family: var(--font-editorial-sans), -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.6;
+  overflow-x: clip;
+}
+
+.langBn {
+  font-family: var(--font-editorial-bn-sans), var(--font-editorial-sans), sans-serif;
+  line-height: 1.72;
+}
+
+.serifHeading {
+  font-family: var(--font-editorial-serif), Georgia, serif;
+  letter-spacing: -0.025em;
+  line-height: 1.16;
+  font-weight: 500;
+}
+
+.langBn .serifHeading {
+  font-family: var(--font-editorial-bn-serif), var(--font-editorial-serif), serif;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.tabularNum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accessible focus ring (WCAG 2.2 visible perimeter) */
+.focusRing:focus-visible {
+  outline: 2px solid var(--mc-accent);
+  outline-offset: 2px;
+}
+
+/* Sticky masthead with restrained glassmorphism */
+.masthead {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background-color: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--mc-hairline);
+}
+
+/* Band 1: Editorial Entry & Search Workbench */
+.heroBand {
+  position: relative;
+  background-color: var(--mc-ice);
+  background-image:
+    radial-gradient(62% 72% at 8% 0%, rgba(230, 224, 245, 0.65) 0%, rgba(230, 224, 245, 0) 70%),
+    radial-gradient(56% 68% at 94% 12%, rgba(219, 234, 254, 0.55) 0%, rgba(219, 234, 254, 0) 68%);
+  border-bottom: 1px solid var(--mc-hairline);
+}
+
+.glassWorkbench {
+  background: var(--mc-glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--mc-hairline-strong);
+  box-shadow: var(--mc-shadow-soft);
+}
+
+.glassDropdown {
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--mc-hairline-strong);
+  box-shadow: var(--mc-shadow-popover);
+}
+
+/* Band 2: Editorial Formulation Ledger */
+.ledgerBand {
+  background-color: var(--mc-paper);
+  border-bottom: 1px solid var(--mc-hairline);
+}
+
+.ledgerTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ledgerTable thead th {
+  border-bottom: 1px solid var(--mc-hairline-strong);
+  color: var(--mc-ink-muted);
+  font-weight: 500;
+  font-size: 0.8125rem;
+  padding: 0.875rem 1rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ledgerTable tbody tr {
+  border-bottom: 1px solid var(--mc-hairline);
+  transition: background-color 160ms ease;
+}
+
+.ledgerTable tbody tr:hover {
+  background-color: rgba(243, 247, 252, 0.85);
+}
+
+.ledgerRowSelected {
+  background-color: var(--mc-lavender-mist) !important;
+  box-shadow: inset 3px 0 0 0 var(--mc-accent);
+}
+
+.ledgerTable tbody td {
+  padding: 1.05rem 1rem;
+  vertical-align: top;
+}
+
+/* Band 3: Understanding Prices & Sources */
+.provenanceBand {
+  background-color: var(--mc-ice);
+  background-image: radial-gradient(
+    55% 80% at 88% 100%,
+    rgba(230, 224, 245, 0.5) 0%,
+    rgba(230, 224, 245, 0) 70%
+  );
+  border-bottom: 1px solid var(--mc-hairline);
+}
+
+.footerBand {
+  background-color: var(--mc-paper);
+}
+
+/* Subtle single page-load fade (respects reduced motion) */
+@keyframes editorialReveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.revealOnce {
+  animation: editorialReveal 280ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .revealOnce {
+    animation: none;
+  }
+  .ledgerTable tbody tr {
+    transition: none;
+  }
+}
