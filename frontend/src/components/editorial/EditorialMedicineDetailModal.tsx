@@ -156,17 +156,17 @@ export function EditorialMedicineDetailModal({
         } flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl sm:max-h-[88vh] sm:rounded-2xl`}
         style={{
           minHeight: 'auto',
-          backgroundColor: '#f8fafd',
-          backgroundImage: 'linear-gradient(180deg, #f3f7fc 0%, #f8fafd 45%, #f5f3fa 100%)',
+          backgroundColor: 'var(--mc-modal-bg)',
+          backgroundImage: 'var(--mc-modal-gradient)',
           border: '1px solid var(--mc-hairline-strong)',
-          boxShadow: '0 24px 56px -16px rgba(25, 32, 56, 0.22)',
+          boxShadow: 'var(--mc-shadow-popover)',
         }}
       >
         {/* Sticky Editorial Header */}
         <div
           className="flex items-start justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5"
           style={{
-            backgroundColor: 'rgba(255, 255, 255, 0.86)',
+            backgroundColor: 'var(--mc-modal-chrome)',
             borderBottom: '1px solid var(--mc-hairline)',
           }}
         >
@@ -232,7 +232,7 @@ export function EditorialMedicineDetailModal({
                   <span
                     className="rounded px-2 py-0.5 font-medium"
                     style={{
-                      backgroundColor: 'rgba(255, 255, 255, 0.85)',
+                      backgroundColor: 'var(--mc-pill-bg)',
                       color: 'var(--mc-ink-muted)',
                       border: '1px solid var(--mc-hairline)',
                     }}
@@ -389,7 +389,7 @@ export function EditorialMedicineDetailModal({
                 <thead>
                   <tr
                     style={{
-                      backgroundColor: 'rgba(243, 247, 252, 0.72)',
+                      backgroundColor: 'var(--mc-thead-bg)',
                       borderBottom: '1px solid var(--mc-hairline)',
                       color: 'var(--mc-ink-muted)',
                     }}
@@ -441,7 +441,7 @@ export function EditorialMedicineDetailModal({
             <div
               className="rounded-xl p-4"
               style={{
-                backgroundColor: 'rgba(239, 236, 248, 0.72)',
+                backgroundColor: 'var(--mc-lavender-tint)',
                 borderLeft: '3px solid var(--mc-accent)',
                 borderTop: '1px solid var(--mc-hairline)',
                 borderRight: '1px solid var(--mc-hairline)',
@@ -544,7 +544,7 @@ export function EditorialMedicineDetailModal({
         <div
           className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6"
           style={{
-            backgroundColor: 'rgba(255, 255, 255, 0.9)',
+            backgroundColor: 'var(--mc-modal-chrome)',
             borderTop: '1px solid var(--mc-hairline)',
           }}
         >

@@ -100,8 +100,9 @@ export function EditorialManufacturerDirectory() {
               value={filterQuery}
               onChange={(e) => setFilterQuery(e.target.value)}
               placeholder={isBn ? 'প্রস্তুতকারকের নাম লিখুন...' : 'Filter manufacturers...'}
-              className={`${styles.focusRing} min-h-[42px] w-full rounded-lg bg-white pl-9 pr-9 text-sm`}
+              className={`${styles.focusRing} min-h-[42px] w-full rounded-lg pl-9 pr-9 text-sm`}
               style={{
+                backgroundColor: 'var(--mc-paper)',
                 color: 'var(--mc-ink)',
                 border: '1px solid var(--mc-hairline-strong)',
               }}

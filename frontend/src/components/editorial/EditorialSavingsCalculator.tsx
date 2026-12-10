@@ -272,17 +272,17 @@ export function EditorialSavingsCalculator({
         } flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl sm:max-h-[90vh] sm:rounded-2xl`}
         style={{
           minHeight: 'auto',
-          backgroundColor: '#f8fafd',
-          backgroundImage: 'linear-gradient(180deg, #f3f7fc 0%, #f8fafd 45%, #f5f3fa 100%)',
+          backgroundColor: 'var(--mc-modal-bg)',
+          backgroundImage: 'var(--mc-modal-gradient)',
           border: '1px solid var(--mc-hairline-strong)',
-          boxShadow: '0 24px 56px -16px rgba(25, 32, 56, 0.22)',
+          boxShadow: 'var(--mc-shadow-popover)',
         }}
       >
         {/* Sticky Header */}
         <div
           className="flex items-start justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5"
           style={{
-            backgroundColor: 'rgba(255, 255, 255, 0.88)',
+            backgroundColor: 'var(--mc-modal-chrome)',
             borderBottom: '1px solid var(--mc-hairline)',
           }}
         >
@@ -380,7 +380,7 @@ export function EditorialSavingsCalculator({
             <div
               className="rounded-xl p-4 text-xs sm:text-sm"
               style={{
-                backgroundColor: 'rgba(239, 236, 248, 0.72)',
+                backgroundColor: 'var(--mc-lavender-tint)',
                 borderLeft: '3px solid var(--mc-accent)',
                 color: 'var(--mc-ink-secondary)',
               }}
@@ -422,16 +422,17 @@ export function EditorialSavingsCalculator({
                   placeholder={isBn ? 'যেমন: ১ বা ২' : 'e.g. 1 or 2'}
                   aria-invalid={dailyError !== null}
                   aria-describedby={dailyError ? 'calc-daily-error' : undefined}
-                  className={`${styles.focusRing} ${styles.tabularNum} mt-1.5 min-h-[44px] w-full rounded-lg bg-white px-3 text-sm sm:text-base`}
+                  className={`${styles.focusRing} ${styles.tabularNum} mt-1.5 min-h-[44px] w-full rounded-lg px-3 text-sm sm:text-base`}
                   style={{
+                    backgroundColor: 'var(--mc-paper)',
                     color: 'var(--mc-ink)',
                     border: dailyError
-                      ? '1px solid #b91c1c'
+                      ? '1px solid var(--mc-danger)'
                       : '1px solid var(--mc-hairline-strong)',
                   }}
                 />
                 {dailyError && (
-                  <p id="calc-daily-error" className="mt-1 text-xs" style={{ color: '#b91c1c' }}>
+                  <p id="calc-daily-error" className="mt-1 text-xs" style={{ color: 'var(--mc-danger)' }}>
                     {dailyError}
                   </p>
                 )}
@@ -457,16 +458,17 @@ export function EditorialSavingsCalculator({
                   placeholder={isBn ? 'যেমন: ৭, ১৪ বা ৩০' : 'e.g. 7, 14, or 30'}
                   aria-invalid={daysError !== null}
                   aria-describedby={daysError ? 'calc-days-error' : undefined}
-                  className={`${styles.focusRing} ${styles.tabularNum} mt-1.5 min-h-[44px] w-full rounded-lg bg-white px-3 text-sm sm:text-base`}
+                  className={`${styles.focusRing} ${styles.tabularNum} mt-1.5 min-h-[44px] w-full rounded-lg px-3 text-sm sm:text-base`}
                   style={{
+                    backgroundColor: 'var(--mc-paper)',
                     color: 'var(--mc-ink)',
                     border: daysError
-                      ? '1px solid #b91c1c'
+                      ? '1px solid var(--mc-danger)'
                       : '1px solid var(--mc-hairline-strong)',
                   }}
                 />
                 {daysError && (
-                  <p id="calc-days-error" className="mt-1 text-xs" style={{ color: '#b91c1c' }}>
+                  <p id="calc-days-error" className="mt-1 text-xs" style={{ color: 'var(--mc-danger)' }}>
                     {daysError}
                   </p>
                 )}
@@ -566,8 +568,8 @@ export function EditorialSavingsCalculator({
                         style={{
                           backgroundColor:
                             savingsAmount > 0
-                              ? 'rgba(239, 236, 248, 0.85)'
-                              : 'rgba(243, 247, 252, 0.9)',
+                              ? 'var(--mc-lavender-tint)'
+                              : 'var(--mc-ice-tint)',
                           border: '1px solid var(--mc-hairline)',
                         }}
                       >
@@ -582,13 +584,13 @@ export function EditorialSavingsCalculator({
                             <div className="text-right">
                               <span
                                 className="text-lg font-bold"
-                                style={{ color: '#1F6A4A' }}
+                                style={{ color: 'var(--mc-positive)' }}
                               >
                                 {formatBDT(savingsAmount, locale)}
                               </span>
                               <span
                                 className="ml-1.5 text-xs font-semibold"
-                                style={{ color: '#1F6A4A' }}
+                                style={{ color: 'var(--mc-positive)' }}
                               >
                                 ({isBn ? `${formatNumberBn(savingsPercent)}%` : `${savingsPercent}%`})
                               </span>
@@ -654,7 +656,7 @@ export function EditorialSavingsCalculator({
                         className={`${styles.focusRing} flex w-full cursor-pointer items-start justify-between gap-3 px-4 py-3 text-left transition-colors`}
                         style={{
                           backgroundColor: isChosen
-                            ? 'rgba(239, 236, 248, 0.72)'
+                            ? 'var(--mc-lavender-tint)'
                             : 'transparent',
                           boxShadow: isChosen ? 'inset 3px 0 0 0 var(--mc-accent)' : undefined,
                         }}
@@ -725,7 +727,7 @@ export function EditorialSavingsCalculator({
           <p
             className="rounded-lg px-3.5 py-2.5 text-[11px] leading-relaxed sm:text-xs"
             style={{
-              backgroundColor: 'rgba(243, 247, 252, 0.9)',
+              backgroundColor: 'var(--mc-ice-tint)',
               borderLeft: '2px solid var(--mc-accent)',
               color: 'var(--mc-ink-muted)',
             }}
@@ -740,7 +742,7 @@ export function EditorialSavingsCalculator({
         <div
           className="flex items-center justify-end px-4 py-3.5 sm:px-6"
           style={{
-            backgroundColor: 'rgba(255, 255, 255, 0.9)',
+            backgroundColor: 'var(--mc-modal-chrome)',
             borderTop: '1px solid var(--mc-hairline)',
           }}
         >

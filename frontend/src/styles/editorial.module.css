@@ -8,7 +8,10 @@
   --mc-canvas-mid: #f5f3fa;
   --mc-canvas-base: #f8fafd;
   --mc-ice: #f3f7fc;
+  --mc-ice-tint: rgba(243, 247, 252, 0.88);
+  --mc-ice-wash: rgba(243, 247, 252, 0.72);
   --mc-lavender-mist: #efecf8;
+  --mc-lavender-tint: rgba(239, 236, 248, 0.78);
   --mc-lavender-soft: #e5dff4;
   --mc-ink: #192038;
   --mc-ink-secondary: #39415c;
@@ -16,9 +19,24 @@
   --mc-accent: #5558a0;
   --mc-accent-hover: #44478a;
   --mc-accent-soft: rgba(85, 88, 160, 0.08);
+  --mc-positive: #1f6a4a;
+  --mc-danger: #b91c1c;
   --mc-hairline: rgba(85, 88, 160, 0.13);
   --mc-hairline-strong: rgba(85, 88, 160, 0.22);
   --mc-glass-bg: rgba(255, 255, 255, 0.78);
+  --mc-pill-bg: rgba(255, 255, 255, 0.78);
+  --mc-masthead-bg: rgba(244, 247, 252, 0.86);
+  --mc-modal-bg: #f8fafd;
+  --mc-modal-gradient: linear-gradient(180deg, #f3f7fc 0%, #f8fafd 45%, #f5f3fa 100%);
+  --mc-modal-chrome: rgba(255, 255, 255, 0.88);
+  --mc-ledger-band-bg: rgba(248, 250, 253, 0.65);
+  --mc-thead-bg: rgba(243, 247, 252, 0.72);
+  --mc-row-hover: rgba(243, 247, 252, 0.75);
+  --mc-row-selected: rgba(239, 236, 248, 0.72);
+  --mc-mobile-card-selected: rgba(245, 243, 250, 0.96);
+  --mc-provenance-bg: rgba(245, 243, 250, 0.6);
+  --mc-footer-bg: rgba(248, 250, 253, 0.85);
+  --mc-backdrop: rgba(25, 32, 56, 0.42);
   --mc-shadow-soft: 0 10px 28px -12px rgba(25, 32, 56, 0.07),
     0 2px 6px -1px rgba(85, 88, 160, 0.04);
   --mc-shadow-popover: 0 18px 40px -14px rgba(25, 32, 56, 0.14),
@@ -37,6 +55,80 @@
   font-family: var(--font-editorial-sans), -apple-system, BlinkMacSystemFont, sans-serif;
   line-height: 1.6;
   overflow-x: clip;
+}
+
+/* Editorial Dark Mode: deep charcoal-navy surfaces, high-contrast ink, restrained lavender-blue accents */
+:global(html[data-theme="dark"]) .editorialRoot {
+  --mc-paper: #1a2238;
+  --mc-surface: rgba(24, 31, 51, 0.94);
+  --mc-surface-solid: #171e31;
+  --mc-canvas-top: #101524;
+  --mc-canvas-mid: #14192b;
+  --mc-canvas-base: #111626;
+  --mc-ice: #1c2540;
+  --mc-ice-tint: rgba(28, 37, 64, 0.88);
+  --mc-ice-wash: rgba(30, 40, 68, 0.72);
+  --mc-lavender-mist: #212642;
+  --mc-lavender-tint: rgba(36, 41, 72, 0.84);
+  --mc-lavender-soft: #2a3054;
+  --mc-ink: #edf1fb;
+  --mc-ink-secondary: #c5cde2;
+  --mc-ink-muted: #96a2c2;
+  --mc-accent: #8b92e8;
+  --mc-accent-hover: #a1a7f2;
+  --mc-accent-soft: rgba(139, 146, 232, 0.16);
+  --mc-positive: #52d196;
+  --mc-danger: #f87171;
+  --mc-hairline: rgba(155, 168, 214, 0.16);
+  --mc-hairline-strong: rgba(155, 168, 214, 0.28);
+  --mc-glass-bg: rgba(24, 31, 51, 0.82);
+  --mc-pill-bg: rgba(26, 34, 56, 0.86);
+  --mc-masthead-bg: rgba(17, 22, 38, 0.88);
+  --mc-modal-bg: #13182a;
+  --mc-modal-gradient: linear-gradient(180deg, #161d31 0%, #13182a 45%, #191d34 100%);
+  --mc-modal-chrome: rgba(20, 26, 44, 0.92);
+  --mc-ledger-band-bg: rgba(17, 22, 38, 0.72);
+  --mc-thead-bg: rgba(28, 37, 64, 0.78);
+  --mc-row-hover: rgba(34, 44, 74, 0.65);
+  --mc-row-selected: rgba(48, 53, 94, 0.68);
+  --mc-mobile-card-selected: rgba(38, 43, 76, 0.96);
+  --mc-provenance-bg: rgba(22, 26, 46, 0.7);
+  --mc-footer-bg: rgba(15, 20, 34, 0.92);
+  --mc-backdrop: rgba(6, 9, 18, 0.72);
+  --mc-shadow-soft: 0 12px 32px -12px rgba(4, 7, 15, 0.55),
+    0 2px 8px -1px rgba(0, 0, 0, 0.3);
+  --mc-shadow-popover: 0 20px 48px -14px rgba(3, 6, 14, 0.72),
+    0 4px 14px -2px rgba(0, 0, 0, 0.45);
+
+  background-color: var(--mc-canvas-base);
+  background-image: linear-gradient(
+    180deg,
+    #101524 0%,
+    #14192b 36%,
+    #111626 70%,
+    #161a2e 100%
+  );
+  color: var(--mc-ink);
+}
+
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mc-accent);
+}
+
+.langBn .eyebrow {
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.paperSheet {
+  background-color: var(--mc-surface);
+  border: 1px solid var(--mc-hairline);
+  border-radius: 0.75rem;
+  box-shadow: var(--mc-shadow-soft);
 }
 
 .langBn {
@@ -96,7 +188,7 @@
   position: sticky;
   top: 0;
   z-index: 40;
-  background-color: rgba(244, 247, 252, 0.86);
+  background-color: var(--mc-masthead-bg);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--mc-hairline);
@@ -112,6 +204,12 @@
   border-bottom: 1px solid var(--mc-hairline);
 }
 
+:global(html[data-theme="dark"]) .heroBand {
+  background-image:
+    radial-gradient(60% 75% at 6% 0%, rgba(114, 118, 206, 0.14) 0%, rgba(114, 118, 206, 0) 70%),
+    radial-gradient(54% 70% at 94% 10%, rgba(82, 126, 204, 0.12) 0%, rgba(82, 126, 204, 0) 68%);
+}
+
 .glassWorkbench {
   background: var(--mc-glass-bg);
   backdrop-filter: blur(16px);
@@ -122,21 +220,21 @@
 
 /* Solid opaque autocomplete popover so underlying headings never bleed through on mobile */
 .glassDropdown {
-  background: #ffffff;
+  background: var(--mc-paper);
   border: 1px solid var(--mc-hairline-strong);
   box-shadow: var(--mc-shadow-popover);
 }
 
 /* Band 2: Editorial Formulation Ledger — gentle cool off-white band with brighter ledger surface */
 .ledgerBand {
-  background-color: rgba(248, 250, 253, 0.65);
+  background-color: var(--mc-ledger-band-bg);
   border-bottom: 1px solid var(--mc-hairline);
 }
 
 .ledgerSurface {
   background-color: var(--mc-surface);
   border: 1px solid var(--mc-hairline);
-  box-shadow: 0 6px 22px -14px rgba(25, 32, 56, 0.08);
+  box-shadow: var(--mc-shadow-soft);
 }
 
 .ledgerTable {
@@ -145,7 +243,7 @@
 }
 
 .ledgerTable thead th {
-  background-color: rgba(243, 247, 252, 0.72);
+  background-color: var(--mc-thead-bg);
   border-bottom: 1px solid var(--mc-hairline-strong);
   color: var(--mc-ink-muted);
   font-weight: 600;
@@ -166,11 +264,11 @@
 }
 
 .ledgerTable tbody tr:hover {
-  background-color: rgba(243, 247, 252, 0.75);
+  background-color: var(--mc-row-hover);
 }
 
 .ledgerRowSelected {
-  background-color: rgba(239, 236, 248, 0.72) !important;
+  background-color: var(--mc-row-selected) !important;
   box-shadow: inset 3px 0 0 0 var(--mc-accent);
 }
 
@@ -187,14 +285,14 @@
 }
 
 .mobileLedgerCardSelected {
-  background-color: rgba(245, 243, 250, 0.96);
+  background-color: var(--mc-mobile-card-selected);
   border-color: var(--mc-hairline-strong);
   box-shadow: inset 3px 0 0 0 var(--mc-accent);
 }
 
 /* Band 3: Understanding Prices & Sources — subtle lavender-tinted tonal shift */
 .provenanceBand {
-  background-color: rgba(245, 243, 250, 0.6);
+  background-color: var(--mc-provenance-bg);
   background-image: radial-gradient(
     55% 75% at 88% 100%,
     rgba(229, 223, 244, 0.42) 0%,
@@ -203,13 +301,21 @@
   border-bottom: 1px solid var(--mc-hairline);
 }
 
+:global(html[data-theme="dark"]) .provenanceBand {
+  background-image: radial-gradient(
+    55% 75% at 88% 100%,
+    rgba(114, 118, 206, 0.14) 0%,
+    rgba(114, 118, 206, 0) 72%
+  );
+}
+
 .provenanceSurface {
   background-color: var(--mc-surface);
   border: 1px solid var(--mc-hairline);
 }
 
 .footerBand {
-  background-color: rgba(248, 250, 253, 0.85);
+  background-color: var(--mc-footer-bg);
 }
 
 /* Subtle single page-load fade (respects reduced motion) */

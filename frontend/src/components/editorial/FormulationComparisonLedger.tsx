@@ -186,7 +186,7 @@ export function FormulationComparisonLedger({
           <div
             className="flex items-center justify-between gap-4 rounded-lg px-3.5 py-2.5 lg:min-w-[350px]"
             style={{
-              backgroundColor: 'rgba(239, 236, 248, 0.85)',
+              backgroundColor: 'var(--mc-lavender-tint)',
               border: '1px solid var(--mc-hairline)',
             }}
           >
@@ -235,7 +235,7 @@ export function FormulationComparisonLedger({
             aria-label={isBn ? 'ফর্মুলেশন শ্রেণিবিভাগ' : 'Formulation match categories'}
             className="grid w-full grid-cols-2 gap-1 rounded-lg p-1 md:inline-flex md:w-auto"
             style={{
-              backgroundColor: 'rgba(239, 236, 248, 0.72)',
+              backgroundColor: 'var(--mc-lavender-tint)',
               border: '1px solid var(--mc-hairline)',
             }}
           >
@@ -299,8 +299,9 @@ export function FormulationComparisonLedger({
                 id="ledger-sort"
                 value={sortMode}
                 onChange={(e) => setSortMode(e.target.value as SortMode)}
-                className={`${styles.focusRing} cursor-pointer appearance-none rounded-md bg-white py-2 pl-3 pr-8 text-xs leading-snug sm:py-2 sm:text-sm`}
+                className={`${styles.focusRing} cursor-pointer appearance-none rounded-md py-2 pl-3 pr-8 text-xs leading-snug sm:py-2 sm:text-sm`}
                 style={{
+                  backgroundColor: 'var(--mc-paper)',
                   color: 'var(--mc-ink)',
                   border: '1px solid var(--mc-hairline-strong)',
                 }}
@@ -327,7 +328,7 @@ export function FormulationComparisonLedger({
         <p
           className="mt-3.5 rounded-md px-3 py-2 text-xs leading-relaxed"
           style={{
-            backgroundColor: 'rgba(243, 247, 252, 0.9)',
+            backgroundColor: 'var(--mc-ice-tint)',
             borderLeft: '2px solid var(--mc-accent)',
             color: 'var(--mc-ink-secondary)',
           }}

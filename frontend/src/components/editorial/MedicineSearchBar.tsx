@@ -296,8 +296,9 @@ export function MedicineSearchBar({
                   ? 'ব্র্যান্ড, জেনেরিক বা কোম্পানির নাম লিখুন...'
                   : 'Enter brand, generic INN, or manufacturer...'
               }
-              className={`${styles.focusRing} min-h-[44px] w-full rounded-lg bg-white pl-10 pr-10 text-sm transition-colors sm:min-h-[48px] sm:pl-11 sm:text-base`}
+              className={`${styles.focusRing} min-h-[44px] w-full rounded-lg pl-10 pr-10 text-sm transition-colors sm:min-h-[48px] sm:pl-11 sm:text-base`}
               style={{
+                backgroundColor: 'var(--mc-paper)',
                 color: 'var(--mc-ink)',
                 border: '1px solid var(--mc-hairline-strong)',
               }}
@@ -350,7 +351,7 @@ export function MedicineSearchBar({
             aria-label={isBn ? 'খোঁজার ধরন' : 'Search scope'}
             className="grid shrink-0 grid-cols-4 gap-1 rounded-lg p-0.5 sm:inline-flex"
             style={{
-              backgroundColor: 'rgba(239, 236, 248, 0.75)',
+              backgroundColor: 'var(--mc-lavender-tint)',
               border: '1px solid var(--mc-hairline)',
             }}
           >
@@ -405,11 +406,11 @@ export function MedicineSearchBar({
                   style={
                     dosageFilter === 'all'
                       ? {
-                          backgroundColor: 'var(--mc-ink)',
+                          backgroundColor: 'var(--mc-accent)',
                           color: '#ffffff',
                         }
                       : {
-                          backgroundColor: 'rgba(255, 255, 255, 0.78)',
+                          backgroundColor: 'var(--mc-pill-bg)',
                           color: 'var(--mc-ink-secondary)',
                           border: '1px solid var(--mc-hairline)',
                         }
@@ -432,11 +433,11 @@ export function MedicineSearchBar({
                       style={
                         active
                           ? {
-                              backgroundColor: 'var(--mc-ink)',
+                              backgroundColor: 'var(--mc-accent)',
                               color: '#ffffff',
                             }
                           : {
-                              backgroundColor: 'rgba(255, 255, 255, 0.78)',
+                              backgroundColor: 'var(--mc-pill-bg)',
                               color: 'var(--mc-ink-secondary)',
                               border: '1px solid var(--mc-hairline)',
                             }
@@ -584,7 +585,7 @@ export function MedicineSearchBar({
                     onClick={() => navigateToSearch({ q: query.trim() })}
                     className={`${styles.focusRing} flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-xs font-semibold transition-colors`}
                     style={{
-                      backgroundColor: 'rgba(243, 247, 252, 0.9)',
+                      backgroundColor: 'var(--mc-ice-tint)',
                       color: 'var(--mc-accent)',
                     }}
                   >

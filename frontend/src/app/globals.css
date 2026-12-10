@@ -15,11 +15,24 @@ html {
 }
 
 body {
-  background-color: #F7FAFC;
-  color: #172B4D;
+  background-color: #F8FAFD;
+  color: #192038;
   font-family: var(--font-inter), 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+}
+
+html[data-theme="dark"] body {
+  background-color: #111626;
+  color: #EDF1FB;
 }
 
 /* Bangla typography support */
@@ -29,8 +42,13 @@ body {
 
 /* Selection and accent colors */
 ::selection {
-  background-color: #5EEAD4;
-  color: #0B1F33;
+  background-color: rgba(85, 88, 160, 0.22);
+  color: #192038;
+}
+
+html[data-theme="dark"] ::selection {
+  background-color: rgba(139, 146, 232, 0.34);
+  color: #EDF1FB;
 }
 
 /* Subtle custom scrollbar */
@@ -50,6 +68,18 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #94A3B8;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: #14192B;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #333D5E;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: #485684;
 }
 
 @keyframes fadeIn {

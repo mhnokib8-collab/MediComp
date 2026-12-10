@@ -7,6 +7,7 @@ import {
 } from 'next/font/google';
 import './globals.css';
 import { LanguageProvider } from '@/context/LanguageContext';
+import { ThemeProvider } from '@/context/ThemeContext';
 import { PwaManager } from '@/components/PwaManager';
 import {
   GOOGLE_SITE_VERIFICATION,
@@ -120,6 +121,8 @@ export const viewport: Viewport = {
   ],
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('medicompare_theme');var m=t==='dark'?'dark':'light';document.documentElement.setAttribute('data-theme',m);if(m==='dark'){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: {
@@ -128,13 +131,20 @@ export default function RootLayout({
   return (
     <html
       lang="bn"
+      data-theme="light"
+      suppressHydrationWarning
       className={`h-full ${newsreader.variable} ${plusJakarta.variable} ${notoSerifBengali.variable} ${notoSansBengali.variable}`}
     >
-      <body className="flex min-h-full flex-col bg-[#F8FAFD] text-[#192038] antialiased">
-        <LanguageProvider>
-          {children}
-          <PwaManager />
-        </LanguageProvider>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="flex min-h-full flex-col antialiased">
+        <ThemeProvider>
+          <LanguageProvider>
+            {children}
+            <PwaManager />
+          </LanguageProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

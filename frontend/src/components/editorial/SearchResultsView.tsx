@@ -482,8 +482,9 @@ export function SearchResultsView() {
                   id="results-sort"
                   value={sortMode}
                   onChange={(e) => setSortMode(e.target.value as SortMode)}
-                  className={`${styles.focusRing} cursor-pointer appearance-none rounded-md bg-white py-2 pl-3 pr-8 text-xs leading-snug sm:text-sm`}
+                  className={`${styles.focusRing} cursor-pointer appearance-none rounded-md py-2 pl-3 pr-8 text-xs leading-snug sm:text-sm`}
                   style={{
+                    backgroundColor: 'var(--mc-paper)',
                     color: 'var(--mc-ink)',
                     border: '1px solid var(--mc-hairline-strong)',
                   }}
@@ -555,7 +556,7 @@ export function SearchResultsView() {
                   <p
                     className="mb-4 rounded-md px-3 py-2 text-xs leading-relaxed"
                     style={{
-                      backgroundColor: 'rgba(243, 247, 252, 0.9)',
+                      backgroundColor: 'var(--mc-ice-tint)',
                       borderLeft: '2px solid var(--mc-accent)',
                       color: 'var(--mc-ink-secondary)',
                     }}
