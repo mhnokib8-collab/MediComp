@@ -21,22 +21,11 @@ interface MedicineSearchHeroProps {
 }
 
 const SCOPE_OPTIONS: { value: SearchScope; bn: string; en: string }[] = [
-  { value: 'all', bn: 'সব তথ্য', en: 'All' },
+  { value: 'all', bn: 'সব', en: 'All' },
   { value: 'brand', bn: 'ব্র্যান্ড', en: 'Brand' },
-  { value: 'generic', bn: 'জেনেরিক (Generic)', en: 'Generic' },
-  { value: 'manufacturer', bn: 'প্রস্তুতকারক', en: 'Manufacturer' },
+  { value: 'generic', bn: 'জেনেরিক', en: 'Generic' },
+  { value: 'manufacturer', bn: 'কোম্পানি', en: 'Company' },
 ];
-
-const DOSAGE_LABELS_BN: Record<string, string> = {
-  Tablet: 'ট্যাবলেট',
-  Capsule: 'ক্যাপসুল',
-  Syrup: 'সিরাপ',
-  Suspension: 'সাসপেনশন',
-  Injection: 'ইনজেকশন',
-  'Eye Drops': 'আই ড্রপস',
-  'Oral Solution': 'ওরাল সলিউশন',
-  Inhaler: 'ইনহেলার',
-};
 
 export function MedicineSearchHero({
   locale,
@@ -120,7 +109,6 @@ export function MedicineSearchHero({
       filtered.push(med);
     }
 
-    // Prioritize prefix matches on brand or generic name when searching
     if (cleanQuery) {
       filtered.sort((a, b) => {
         const aStarts =
@@ -204,11 +192,11 @@ export function MedicineSearchHero({
 
   return (
     <section id="search" className={`${styles.heroBand} ${styles.revealOnce}`}>
-      <div className="mx-auto max-w-6xl px-4 pb-14 pt-12 sm:px-6 sm:pb-20 sm:pt-16 lg:px-8 lg:pb-24 lg:pt-20">
+      <div className="mx-auto max-w-6xl px-3.5 pb-10 pt-7 sm:px-6 sm:pb-16 sm:pt-14 lg:px-8 lg:pb-20 lg:pt-16">
         {/* Editorial Headline & Calm Clinical Summary */}
         <div className="max-w-3xl">
           <h1
-            className={`${styles.serifHeading} text-3xl sm:text-4xl lg:text-[2.85rem]`}
+            className={`${styles.serifHeading} text-[1.75rem] sm:text-4xl lg:text-[2.75rem]`}
             style={{ color: 'var(--mc-ink)' }}
           >
             {isBn
@@ -217,22 +205,22 @@ export function MedicineSearchHero({
           </h1>
 
           <p
-            className="mt-4 max-w-[62ch] text-base sm:text-lg"
+            className="mt-3 max-w-[60ch] text-[0.9375rem] sm:mt-4 sm:text-lg"
             style={{ color: 'var(--mc-ink-secondary)' }}
           >
             {isBn
-              ? 'ব্র্যান্ড বা জেনেরিক (Generic INN) নামে অনুসন্ধান করে একই সক্রিয় উপাদান, মাত্রা ও ডোজেজ ফর্মের ওষুধগুলোর নির্ধারিত MRP এবং তথ্যসূত্র এক জায়গায় দেখুন।'
+              ? 'ব্র্যান্ড বা জেনেরিক (Generic INN) নামে খুঁজে একই সক্রিয় উপাদান, মাত্রা ও ডোজেজ ফর্মের ওষুধগুলোর MRP ও তথ্যসূত্র দেখুন।'
               : 'Search by brand, generic INN, or manufacturer to inspect matching formulations, pack MRP, unit pricing, and recorded source metadata.'}
           </p>
         </div>
 
-        {/* Primary Focal Point: Restrained Glass Search Workbench */}
-        <div ref={containerRef} className="relative mt-8 max-w-4xl sm:mt-10">
-          <div className={`${styles.glassWorkbench} rounded-xl p-4 sm:p-6`}>
+        {/* Primary Focal Point: Compact Restrained Glass Search Workbench */}
+        <div ref={containerRef} className="relative mt-6 max-w-4xl sm:mt-8">
+          <div className={`${styles.glassWorkbench} rounded-xl p-3.5 sm:p-5`}>
             {/* Search Input Row */}
             <label
               htmlFor="editorial-medicine-search"
-              className="mb-2 block text-sm font-medium"
+              className="mb-1.5 block text-xs font-medium sm:mb-2 sm:text-sm"
               style={{ color: 'var(--mc-ink-secondary)' }}
             >
               {isBn
@@ -240,10 +228,10 @@ export function MedicineSearchHero({
                 : 'Search by brand, generic name, or manufacturer'}
             </label>
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-stretch">
               <div className="relative flex-1">
                 <Search
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 sm:h-5 sm:w-5"
                   style={{ color: 'var(--mc-ink-muted)' }}
                   aria-hidden="true"
                 />
@@ -268,10 +256,10 @@ export function MedicineSearchHero({
                   onKeyDown={handleKeyDown}
                   placeholder={
                     isBn
-                      ? 'যেমন: Napa, Paracetamol, Nexum, Esomeprazole, Square...'
-                      : 'e.g. Napa, Paracetamol, Nexum, Esomeprazole, Square...'
+                      ? 'যেমন: Napa, Paracetamol, Nexum, Square...'
+                      : 'e.g. Napa, Paracetamol, Nexum, Square...'
                   }
-                  className={`${styles.focusRing} min-h-[48px] w-full rounded-lg bg-white pl-11 pr-10 text-base transition-colors`}
+                  className={`${styles.focusRing} min-h-[44px] w-full rounded-lg bg-white pl-10 pr-10 text-sm transition-colors sm:min-h-[48px] sm:pl-11 sm:text-base`}
                   style={{
                     color: 'var(--mc-ink)',
                     border: '1px solid var(--mc-hairline-strong)',
@@ -286,7 +274,7 @@ export function MedicineSearchHero({
                       inputRef.current?.focus();
                     }}
                     aria-label={isBn ? 'অনুসন্ধান মুছুন' : 'Clear search'}
-                    className={`${styles.focusRing} absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md`}
+                    className={`${styles.focusRing} absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md`}
                     style={{ color: 'var(--mc-ink-muted)' }}
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
@@ -303,23 +291,28 @@ export function MedicineSearchHero({
                     setIsOpen(true);
                   }
                 }}
-                className={`${styles.focusRing} min-h-[48px] cursor-pointer rounded-lg px-6 text-sm font-semibold text-white transition-colors sm:text-base`}
+                className={`${styles.focusRing} min-h-[44px] cursor-pointer rounded-lg px-5 text-sm font-semibold text-white transition-colors sm:min-h-[48px] sm:px-6 sm:text-base`}
                 style={{ backgroundColor: 'var(--mc-accent)' }}
               >
                 {isBn ? 'তুলনা দেখুন' : 'Compare'}
               </button>
             </div>
 
-            {/* Scope & Dosage-Form Filters (derived strictly from loaded data) */}
+            {/* Clean Non-Wrapping Filter Rows */}
             <div
-              className="mt-4 flex flex-col gap-3 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+              className="mt-3.5 flex flex-col gap-2.5 pt-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4"
               style={{ borderTop: '1px solid var(--mc-hairline)' }}
             >
-              {/* Search Scope */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-xs font-medium" style={{ color: 'var(--mc-ink-muted)' }}>
-                  {isBn ? 'খোঁজার ধরন:' : 'Scope:'}
-                </span>
+              {/* Search Scope — compact 4-column segmented bar on mobile, inline on desktop */}
+              <div
+                role="group"
+                aria-label={isBn ? 'খোঁজার ধরন' : 'Search scope'}
+                className="grid shrink-0 grid-cols-4 gap-1 rounded-lg p-0.5 sm:inline-flex"
+                style={{
+                  backgroundColor: 'rgba(239, 236, 248, 0.75)',
+                  border: '1px solid var(--mc-hairline)',
+                }}
+              >
                 {SCOPE_OPTIONS.map((opt) => {
                   const active = scope === opt.value;
                   return (
@@ -331,18 +324,16 @@ export function MedicineSearchHero({
                         setIsOpen(true);
                       }}
                       aria-pressed={active}
-                      className={`${styles.focusRing} min-h-[36px] cursor-pointer rounded-md px-2.5 text-xs font-medium transition-colors sm:text-sm`}
+                      className={`${styles.focusRing} min-h-[34px] cursor-pointer whitespace-nowrap rounded-md px-2 text-xs font-medium transition-colors sm:px-3`}
                       style={
                         active
                           ? {
-                              backgroundColor: 'var(--mc-lavender-soft)',
+                              backgroundColor: 'var(--mc-paper)',
                               color: 'var(--mc-ink)',
-                              border: '1px solid var(--mc-hairline-strong)',
+                              boxShadow: '0 1px 2px rgba(25, 32, 56, 0.08)',
                             }
                           : {
-                              backgroundColor: 'transparent',
                               color: 'var(--mc-ink-muted)',
-                              border: '1px solid transparent',
                             }
                       }
                     >
@@ -352,64 +343,70 @@ export function MedicineSearchHero({
                 })}
               </div>
 
-              {/* Dosage Form Filters */}
+              {/* Dosage Form Filters — single-line horizontal rail (never wraps awkwardly) */}
               {availableDosageForms.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex min-w-0 items-center gap-1.5">
                   <span
-                    className="mr-1 text-xs font-medium"
+                    className="hidden shrink-0 text-xs font-medium sm:inline"
                     style={{ color: 'var(--mc-ink-muted)' }}
                   >
-                    {isBn ? 'ডোজেজ ফর্ম:' : 'Form:'}
+                    {isBn ? 'ফর্ম:' : 'Form:'}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setDosageFilter('all')}
-                    aria-pressed={dosageFilter === 'all'}
-                    className={`${styles.focusRing} min-h-[34px] cursor-pointer rounded-md px-2.5 text-xs font-medium transition-colors`}
-                    style={
-                      dosageFilter === 'all'
-                        ? {
-                            backgroundColor: 'var(--mc-ink)',
-                            color: '#ffffff',
-                          }
-                        : {
-                            backgroundColor: 'rgba(255,255,255,0.7)',
-                            color: 'var(--mc-ink-secondary)',
-                            border: '1px solid var(--mc-hairline)',
-                          }
-                    }
+                  <div
+                    className={`${styles.filterRail} flex flex-nowrap items-center gap-1.5 overflow-x-auto py-0.5`}
+                    role="group"
+                    aria-label={isBn ? 'ডোজেজ ফর্ম ফিল্টার' : 'Dosage form filter'}
                   >
-                    {isBn ? 'সব ফর্ম' : 'All forms'}
-                  </button>
-                  {availableDosageForms.map(({ form }) => {
-                    const active = dosageFilter === form;
-                    return (
-                      <button
-                        key={form}
-                        type="button"
-                        onClick={() => {
-                          setDosageFilter(form);
-                          setIsOpen(true);
-                        }}
-                        aria-pressed={active}
-                        className={`${styles.focusRing} min-h-[34px] cursor-pointer rounded-md px-2.5 text-xs font-medium transition-colors`}
-                        style={
-                          active
-                            ? {
-                                backgroundColor: 'var(--mc-ink)',
-                                color: '#ffffff',
-                              }
-                            : {
-                                backgroundColor: 'rgba(255,255,255,0.7)',
-                                color: 'var(--mc-ink-secondary)',
-                                border: '1px solid var(--mc-hairline)',
-                              }
-                        }
-                      >
-                        {formatDosageFormLabel(form, DOSAGE_LABELS_BN[form], locale)}
-                      </button>
-                    );
-                  })}
+                    <button
+                      type="button"
+                      onClick={() => setDosageFilter('all')}
+                      aria-pressed={dosageFilter === 'all'}
+                      className={`${styles.focusRing} min-h-[34px] shrink-0 cursor-pointer whitespace-nowrap rounded-md px-2.5 text-xs font-medium transition-colors`}
+                      style={
+                        dosageFilter === 'all'
+                          ? {
+                              backgroundColor: 'var(--mc-ink)',
+                              color: '#ffffff',
+                            }
+                          : {
+                              backgroundColor: 'rgba(255, 255, 255, 0.78)',
+                              color: 'var(--mc-ink-secondary)',
+                              border: '1px solid var(--mc-hairline)',
+                            }
+                      }
+                    >
+                      {isBn ? 'সব ফর্ম' : 'All forms'}
+                    </button>
+                    {availableDosageForms.map(({ form }) => {
+                      const active = dosageFilter === form;
+                      return (
+                        <button
+                          key={form}
+                          type="button"
+                          onClick={() => {
+                            setDosageFilter(form);
+                            setIsOpen(true);
+                          }}
+                          aria-pressed={active}
+                          className={`${styles.focusRing} min-h-[34px] shrink-0 cursor-pointer whitespace-nowrap rounded-md px-2.5 text-xs font-medium transition-colors`}
+                          style={
+                            active
+                              ? {
+                                  backgroundColor: 'var(--mc-ink)',
+                                  color: '#ffffff',
+                                }
+                              : {
+                                  backgroundColor: 'rgba(255, 255, 255, 0.78)',
+                                  color: 'var(--mc-ink-secondary)',
+                                  border: '1px solid var(--mc-hairline)',
+                                }
+                          }
+                        >
+                          {formatDosageFormLabel(form, undefined, locale)}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </div>
@@ -424,7 +421,7 @@ export function MedicineSearchHero({
               className={`${styles.glassDropdown} absolute left-0 right-0 z-30 mt-2 overflow-hidden rounded-xl`}
             >
               <div
-                className="flex items-center justify-between px-4 py-2.5 text-xs"
+                className="flex items-center justify-between px-4 py-2 text-xs"
                 style={{
                   borderBottom: '1px solid var(--mc-hairline)',
                   color: 'var(--mc-ink-muted)',
@@ -434,15 +431,19 @@ export function MedicineSearchHero({
                 <span>
                   {isBn
                     ? `তালিকায় ${formatNumberBn(totalMatches)}টি মিল পাওয়া গেছে`
-                    : `${totalMatches.toLocaleString()} matching records in dataset`}
+                    : `${totalMatches.toLocaleString()} matching records`}
                 </span>
                 {totalMatches > matches.length && (
-                  <span>{isBn ? `শীর্ষ ${formatNumberBn(matches.length)}টি প্রদর্শিত` : `Showing top ${matches.length}`}</span>
+                  <span>
+                    {isBn
+                      ? `শীর্ষ ${formatNumberBn(matches.length)}টি প্রদর্শিত`
+                      : `Top ${matches.length}`}
+                  </span>
                 )}
               </div>
 
               {matches.length === 0 ? (
-                <div className="px-4 py-6 text-sm" style={{ color: 'var(--mc-ink-secondary)' }}>
+                <div className="px-4 py-5 text-sm" style={{ color: 'var(--mc-ink-secondary)' }}>
                   <p className="font-medium" style={{ color: 'var(--mc-ink)' }}>
                     {isBn
                       ? 'আপনার অনুসন্ধানের সাথে কোনো ওষুধের মিল পাওয়া যায়নি।'
@@ -450,12 +451,15 @@ export function MedicineSearchHero({
                   </p>
                   <p className="mt-1 text-xs" style={{ color: 'var(--mc-ink-muted)' }}>
                     {isBn
-                      ? 'ব্র্যান্ড বা জেনেরিক নামের বানান যাচাই করুন অথবা ডোজেজ ফর্ম ফিল্টার “সব ফর্ম” করে আবার চেষ্টা করুন।'
-                      : 'Check the brand or generic spelling, or reset the dosage form filter to All forms.'}
+                      ? 'বানান যাচাই করুন অথবা ডোজেজ ফর্ম ফিল্টার “সব ফর্ম” করে আবার চেষ্টা করুন।'
+                      : 'Check the spelling or reset the dosage form filter to All forms.'}
                   </p>
                 </div>
               ) : (
-                <ul className="max-h-80 divide-y overflow-y-auto" style={{ borderColor: 'var(--mc-hairline)' }}>
+                <ul
+                  className="max-h-72 divide-y overflow-y-auto"
+                  style={{ borderColor: 'var(--mc-hairline)' }}
+                >
                   {matches.map((med, idx) => {
                     const isHighlighted = idx === activeIndex;
                     const isSelected = med.id === selectedMedicine.id;
@@ -470,7 +474,7 @@ export function MedicineSearchHero({
                           type="button"
                           onClick={() => handleChoose(med)}
                           onMouseEnter={() => setActiveIndex(idx)}
-                          className={`${styles.focusRing} flex w-full cursor-pointer items-start justify-between gap-3 px-4 py-3 text-left transition-colors`}
+                          className={`${styles.focusRing} flex w-full cursor-pointer items-start justify-between gap-3 px-4 py-2.5 text-left transition-colors`}
                           style={{
                             backgroundColor: isHighlighted
                               ? 'var(--mc-lavender-mist)'
@@ -480,7 +484,7 @@ export function MedicineSearchHero({
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                               <span
-                                className="text-sm font-semibold sm:text-base"
+                                className="text-sm font-semibold"
                                 style={{ color: 'var(--mc-ink)' }}
                               >
                                 {med.brandName}
@@ -495,7 +499,7 @@ export function MedicineSearchHero({
                               )}
                               {med.dosageForm && (
                                 <span className="text-xs" style={{ color: 'var(--mc-ink-muted)' }}>
-                                  {isBn ? med.dosageFormBn || med.dosageForm : med.dosageForm}
+                                  {formatDosageFormLabel(med.dosageForm, med.dosageFormBn, locale)}
                                 </span>
                               )}
                             </div>
@@ -530,29 +534,31 @@ export function MedicineSearchHero({
             </div>
           )}
 
-          {/* Real Quick Examples from Dataset */}
+          {/* Compact Single-Line Quick Examples from Real Dataset */}
           {quickExamples.length > 0 && (
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs sm:text-sm">
-              <span style={{ color: 'var(--mc-ink-muted)' }}>
-                {isBn ? 'উদাহরণ দেখুন:' : 'Try recorded entries:'}
+            <div className="mt-3 flex items-center gap-2 text-xs">
+              <span className="shrink-0" style={{ color: 'var(--mc-ink-muted)' }}>
+                {isBn ? 'উদাহরণ:' : 'Examples:'}
               </span>
-              {quickExamples.map((med) => {
-                const isActive = med.id === selectedMedicine.id;
-                return (
-                  <button
-                    key={med.id}
-                    type="button"
-                    onClick={() => handleChoose(med)}
-                    className={`${styles.focusRing} min-h-[32px] cursor-pointer border-b pb-0.5 font-medium transition-colors`}
-                    style={{
-                      color: isActive ? 'var(--mc-accent)' : 'var(--mc-ink-secondary)',
-                      borderColor: isActive ? 'var(--mc-accent)' : 'var(--mc-hairline-strong)',
-                    }}
-                  >
-                    {med.brandName} ({med.genericName})
-                  </button>
-                );
-              })}
+              <div className={`${styles.filterRail} flex flex-nowrap items-center gap-3 overflow-x-auto`}>
+                {quickExamples.map((med) => {
+                  const isActive = med.id === selectedMedicine.id;
+                  return (
+                    <button
+                      key={med.id}
+                      type="button"
+                      onClick={() => handleChoose(med)}
+                      className={`${styles.focusRing} min-h-[28px] shrink-0 cursor-pointer whitespace-nowrap border-b pb-0.5 font-medium transition-colors`}
+                      style={{
+                        color: isActive ? 'var(--mc-accent)' : 'var(--mc-ink-secondary)',
+                        borderColor: isActive ? 'var(--mc-accent)' : 'var(--mc-hairline-strong)',
+                      }}
+                    >
+                      {med.brandName}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>

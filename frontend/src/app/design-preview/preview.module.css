@@ -3,27 +3,37 @@
 
 .previewRoot {
   --mc-paper: #ffffff;
+  --mc-surface: rgba(255, 255, 255, 0.9);
+  --mc-surface-solid: #fcfdff;
+  --mc-canvas-top: #f3f7fc;
+  --mc-canvas-mid: #f5f3fa;
+  --mc-canvas-base: #f8fafd;
   --mc-ice: #f3f7fc;
-  --mc-ice-soft: #eef4fb;
-  --mc-lavender-mist: #f1eef9;
-  --mc-lavender-soft: #e6e0f5;
+  --mc-lavender-mist: #efecf8;
+  --mc-lavender-soft: #e5dff4;
   --mc-ink: #192038;
   --mc-ink-secondary: #39415c;
   --mc-ink-muted: #525b78;
   --mc-accent: #5558a0;
   --mc-accent-hover: #44478a;
   --mc-accent-soft: rgba(85, 88, 160, 0.08);
-  --mc-hairline: rgba(85, 88, 160, 0.14);
-  --mc-hairline-strong: rgba(85, 88, 160, 0.24);
+  --mc-hairline: rgba(85, 88, 160, 0.13);
+  --mc-hairline-strong: rgba(85, 88, 160, 0.22);
   --mc-glass-bg: rgba(255, 255, 255, 0.78);
-  --mc-glass-border: rgba(255, 255, 255, 0.92);
-  --mc-shadow-soft: 0 12px 32px -12px rgba(25, 32, 56, 0.08),
-    0 2px 6px -1px rgba(85, 88, 160, 0.05);
-  --mc-shadow-popover: 0 20px 44px -14px rgba(25, 32, 56, 0.13),
-    0 4px 12px -2px rgba(85, 88, 160, 0.07);
+  --mc-shadow-soft: 0 10px 28px -12px rgba(25, 32, 56, 0.07),
+    0 2px 6px -1px rgba(85, 88, 160, 0.04);
+  --mc-shadow-popover: 0 18px 40px -14px rgba(25, 32, 56, 0.12),
+    0 4px 12px -2px rgba(85, 88, 160, 0.06);
 
   min-height: 100vh;
-  background-color: var(--mc-paper);
+  background-color: var(--mc-canvas-base);
+  background-image: linear-gradient(
+    180deg,
+    #f3f7fc 0%,
+    #f5f4fb 34%,
+    #f8fafd 68%,
+    #f5f3fa 100%
+  );
   color: var(--mc-ink);
   font-family: var(--font-editorial-sans), -apple-system, BlinkMacSystemFont, sans-serif;
   line-height: 1.6;
@@ -32,12 +42,12 @@
 
 .langBn {
   font-family: var(--font-editorial-bn-sans), var(--font-editorial-sans), sans-serif;
-  line-height: 1.72;
+  line-height: 1.68;
 }
 
 .serifHeading {
   font-family: var(--font-editorial-serif), Georgia, serif;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.024em;
   line-height: 1.16;
   font-weight: 500;
 }
@@ -59,24 +69,33 @@
   outline-offset: 2px;
 }
 
-/* Sticky masthead with restrained glassmorphism */
+/* Horizontal filter rail without visible scrollbar clutter */
+.filterRail {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.filterRail::-webkit-scrollbar {
+  display: none;
+}
+
+/* Sticky masthead with restrained tinted glassmorphism */
 .masthead {
   position: sticky;
   top: 0;
   z-index: 40;
-  background-color: rgba(255, 255, 255, 0.84);
+  background-color: rgba(244, 247, 252, 0.84);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--mc-hairline);
 }
 
-/* Band 1: Editorial Entry & Search Workbench */
+/* Band 1: Editorial Entry & Search Workbench — soft ice-blue + restrained lavender depth */
 .heroBand {
   position: relative;
-  background-color: var(--mc-ice);
   background-image:
-    radial-gradient(62% 72% at 8% 0%, rgba(230, 224, 245, 0.65) 0%, rgba(230, 224, 245, 0) 70%),
-    radial-gradient(56% 68% at 94% 12%, rgba(219, 234, 254, 0.55) 0%, rgba(219, 234, 254, 0) 68%);
+    radial-gradient(60% 75% at 6% 0%, rgba(229, 223, 244, 0.45) 0%, rgba(229, 223, 244, 0) 70%),
+    radial-gradient(54% 70% at 94% 10%, rgba(219, 234, 254, 0.4) 0%, rgba(219, 234, 254, 0) 68%);
   border-bottom: 1px solid var(--mc-hairline);
 }
 
@@ -89,17 +108,23 @@
 }
 
 .glassDropdown {
-  background: rgba(255, 255, 255, 0.96);
+  background: rgba(255, 255, 255, 0.97);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid var(--mc-hairline-strong);
   box-shadow: var(--mc-shadow-popover);
 }
 
-/* Band 2: Editorial Formulation Ledger */
+/* Band 2: Editorial Formulation Ledger — gentle cool off-white band with brighter ledger surface */
 .ledgerBand {
-  background-color: var(--mc-paper);
+  background-color: rgba(248, 250, 253, 0.65);
   border-bottom: 1px solid var(--mc-hairline);
+}
+
+.ledgerSurface {
+  background-color: var(--mc-surface);
+  border: 1px solid var(--mc-hairline);
+  box-shadow: 0 6px 22px -14px rgba(25, 32, 56, 0.08);
 }
 
 .ledgerTable {
@@ -108,47 +133,71 @@
 }
 
 .ledgerTable thead th {
+  background-color: rgba(243, 247, 252, 0.72);
   border-bottom: 1px solid var(--mc-hairline-strong);
   color: var(--mc-ink-muted);
-  font-weight: 500;
-  font-size: 0.8125rem;
-  padding: 0.875rem 1rem;
+  font-weight: 600;
+  font-size: 0.78125rem;
+  letter-spacing: 0.01em;
+  padding: 0.95rem 1.25rem;
   text-align: left;
   white-space: nowrap;
 }
 
 .ledgerTable tbody tr {
   border-bottom: 1px solid var(--mc-hairline);
-  transition: background-color 160ms ease;
+  transition: background-color 150ms ease;
+}
+
+.ledgerTable tbody tr:last-child {
+  border-bottom: none;
 }
 
 .ledgerTable tbody tr:hover {
-  background-color: rgba(243, 247, 252, 0.85);
+  background-color: rgba(243, 247, 252, 0.75);
 }
 
 .ledgerRowSelected {
-  background-color: var(--mc-lavender-mist) !important;
+  background-color: rgba(239, 236, 248, 0.72) !important;
   box-shadow: inset 3px 0 0 0 var(--mc-accent);
 }
 
 .ledgerTable tbody td {
-  padding: 1.05rem 1rem;
+  padding: 1.15rem 1.25rem;
   vertical-align: top;
 }
 
-/* Band 3: Understanding Prices & Sources */
+/* Mobile structured comparison card/row */
+.mobileLedgerCard {
+  background-color: var(--mc-surface);
+  border: 1px solid var(--mc-hairline);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.mobileLedgerCardSelected {
+  background-color: rgba(245, 243, 250, 0.96);
+  border-color: var(--mc-hairline-strong);
+  box-shadow: inset 3px 0 0 0 var(--mc-accent);
+}
+
+/* Band 3: Understanding Prices & Sources — subtle lavender-tinted tonal shift */
 .provenanceBand {
-  background-color: var(--mc-ice);
+  background-color: rgba(245, 243, 250, 0.6);
   background-image: radial-gradient(
-    55% 80% at 88% 100%,
-    rgba(230, 224, 245, 0.5) 0%,
-    rgba(230, 224, 245, 0) 70%
+    55% 75% at 88% 100%,
+    rgba(229, 223, 244, 0.42) 0%,
+    rgba(229, 223, 244, 0) 72%
   );
   border-bottom: 1px solid var(--mc-hairline);
 }
 
+.provenanceSurface {
+  background-color: var(--mc-surface);
+  border: 1px solid var(--mc-hairline);
+}
+
 .footerBand {
-  background-color: var(--mc-paper);
+  background-color: rgba(248, 250, 253, 0.82);
 }
 
 /* Subtle single page-load fade (respects reduced motion) */
@@ -162,14 +211,15 @@
 }
 
 .revealOnce {
-  animation: editorialReveal 280ms ease-out both;
+  animation: editorialReveal 260ms ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .revealOnce {
     animation: none;
   }
-  .ledgerTable tbody tr {
+  .ledgerTable tbody tr,
+  .mobileLedgerCard {
     transition: none;
   }
 }

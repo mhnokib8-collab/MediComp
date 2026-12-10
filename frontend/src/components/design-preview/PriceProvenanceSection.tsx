@@ -61,7 +61,7 @@ export function PriceProvenanceSection({
 
   return (
     <section id="price-sources" className={styles.provenanceBand}>
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+      <div className="mx-auto max-w-6xl px-3.5 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <div className="max-w-2xl">
           <h2
             className={`${styles.serifHeading} text-2xl sm:text-3xl`}
@@ -124,13 +124,7 @@ export function PriceProvenanceSection({
           {/* Column 2: Actual Recorded Sources & Selected Medicine Provenance */}
           <div className="space-y-8 lg:col-span-6">
             {/* Selected Record Provenance */}
-            <div
-              className="rounded-xl p-5 sm:p-6"
-              style={{
-                backgroundColor: 'var(--mc-paper)',
-                border: '1px solid var(--mc-hairline)',
-              }}
-            >
+            <div className={`${styles.provenanceSurface} rounded-xl p-4 sm:p-6`}>
               <h3 className="text-base font-semibold" style={{ color: 'var(--mc-ink)' }}>
                 {isBn
                   ? `নির্বাচিত রেকর্ডের তথ্যসূত্র — ${selectedMedicine.brandName}`
