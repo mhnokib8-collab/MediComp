@@ -87,12 +87,14 @@ export function PriceProvenanceSection({
           <div className="space-y-7 lg:col-span-6">
             <div>
               <h3 className="text-base font-semibold" style={{ color: 'var(--mc-ink)' }}>
-                {isBn ? 'প্যাক MRP বনাম প্রতি একক দাম (Unit Price)' : 'Pack MRP vs. Unit Price'}
+                {isBn
+                  ? 'কেন প্রতি পিস দাম (৳/পিস) মূল তুলনার মাপকাঠি'
+                  : 'Why per-piece price (৳/piece) is the primary indicator'}
               </h3>
               <p className="mt-2 max-w-[60ch] text-sm" style={{ color: 'var(--mc-ink-secondary)' }}>
                 {isBn
-                  ? 'বিভিন্ন ব্র্যান্ডের প্যাক সাইজ ভিন্ন হতে পারে (যেমন: ১০টি ট্যাবলেটের স্ট্রিপ বা ৬টির প্যাক)। তাই ন্যায্য তুলনার জন্য প্যাক MRP-এর পাশাপাশি প্রতি একক (ট্যাবলেট বা ক্যাপসুল) মূল্য আলাদাভাবে দেখানো হয়েছে।'
-                  : 'Pack sizes differ across brands (for example, strips of 10 vs. packs of 5 or 6). Showing both pack MRP and unit price prevents misleading comparisons.'}
+                  ? 'বিভিন্ন প্রস্তুতকারকের প্যাক সাইজ ভিন্ন হতে পারে (যেমন: ১০টির স্ট্রিপ, ৬টির প্যাক বা ১০০টির বক্স)। তাই প্রতিটি পিস (ট্যাবলেট/ক্যাপসুল) বা এককের দামকে প্রধান হিসেবে দেখানো হয়েছে এবং পূর্ণ প্যাক MRP সহায়ক তথ্য হিসেবে আলাদা রাখা হয়েছে।'
+                  : 'Pack sizes vary across manufacturers (strips of 10, packs of 5, or boxes of 100). Showing the individual per-piece price first—with full pack MRP as supporting context—lets you compare across manufacturers without manual division.'}
               </p>
             </div>
 

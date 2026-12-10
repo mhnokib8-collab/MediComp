@@ -1,4 +1,5 @@
 import { Medicine, PriceType, VerificationStatus } from '@/types/medicine';
+import { formatNumberBn } from '@/lib/utils';
 
 export type PreviewLocale = 'bn' | 'en';
 export type SearchScope = 'all' | 'brand' | 'generic' | 'manufacturer';
@@ -139,7 +140,7 @@ export function formatDosageFormLabel(
  */
 export function formatPackUnitDisplay(packUnit?: string | null, packSize?: number): string {
   if (!packUnit || !packUnit.trim()) {
-    return packSize ? `${packSize} units` : '—';
+    return packSize && packSize > 0 ? `${packSize} units` : '—';
   }
 
   let cleaned = packUnit.trim().replace(/,+\s*$/, '');
@@ -153,4 +154,129 @@ export function formatPackUnitDisplay(packUnit?: string | null, packSize?: numbe
   }
 
   return cleaned || '—';
+}
+
+export interface ResolvedMedicinePricing {
+  /** Reliably determined per-unit price in BDT, or null if unavailable/unreliable */
+  unitPrice: number | null;
+  /** Short explicit unit suffix, e.g. "পিস" / "piece", "বোতল" / "bottle" */
+  unitShortLabel: string;
+  /** Full explicit unit price label, e.g. "প্রতি পিস" / "per piece" */
+  unitLongLabel: string;
+  /** Reliably determined full pack MRP in BDT, or null if unavailable */
+  packMrp: number | null;
+  /** Human-readable pack size label (without inventing missing quantities) */
+  packSizeLabel: string | null;
+}
+
+const LIQUID_OR_BOTTLE_FORMS = new Set([
+  'syrup',
+  'suspension',
+  'oral suspension',
+  'powder for suspension',
+  'pediatric drops',
+  'eye drops',
+  'oral solution',
+]);
+
+const TOPICAL_FORMS = new Set(['cream', 'ointment', 'gel']);
+
+/**
+ * Resolves reliable unit price and pack MRP strictly from existing Medicine fields.
+ * Never invents a unit price when pack quantity or source price is missing/unreliable.
+ */
+export function resolveMedicinePricing(
+  med: Medicine,
+  locale: PreviewLocale
+): ResolvedMedicinePricing {
+  const isBn = locale === 'bn';
+  const formKey = normalizeToken(med.dosageForm);
+  const rawPack = (med.packUnit || '').trim();
+
+  // 1. Determine dosage-appropriate unit definition
+  let unitShortLabel = isBn ? 'পিস' : 'piece';
+  let unitLongLabel = isBn ? 'প্রতি পিস' : 'per piece';
+
+  if (LIQUID_OR_BOTTLE_FORMS.has(formKey) || /bottle/i.test(rawPack)) {
+    unitShortLabel = isBn ? 'বোতল' : 'bottle';
+    unitLongLabel = isBn ? 'প্রতি বোতল' : 'per bottle';
+  } else if (formKey === 'inhaler') {
+    unitShortLabel = isBn ? 'ইনহেলার' : 'inhaler';
+    unitLongLabel = isBn ? 'প্রতি ইনহেলার' : 'per inhaler';
+  } else if (TOPICAL_FORMS.has(formKey) || /tube/i.test(rawPack)) {
+    unitShortLabel = isBn ? 'টিউব' : 'tube';
+    unitLongLabel = isBn ? 'প্রতি টিউব' : 'per tube';
+  } else if (formKey === 'injection') {
+    unitShortLabel = isBn ? 'পিস' : 'unit';
+    unitLongLabel = isBn ? 'প্রতি পিস' : 'per unit';
+  }
+
+  // 2. Check if rawPack explicitly indicates a bottle/tube price (e.g. "60 ml bottle: ৳ 18.00")
+  const bottlePriceMatch = rawPack.match(/(\d+(?:\.\d+)?\s*ml\s*bottle)\s*:\s*৳?\s*([\d,.]+)/i);
+  if (bottlePriceMatch) {
+    const parsedBottlePrice = Number(bottlePriceMatch[2].replace(/,/g, ''));
+    const reliablePrice = hasValidPrice(med.unitPrice)
+      ? med.unitPrice
+      : hasValidPrice(parsedBottlePrice)
+        ? parsedBottlePrice
+        : null;
+
+    return {
+      unitPrice: reliablePrice,
+      unitShortLabel,
+      unitLongLabel,
+      packMrp: reliablePrice,
+      packSizeLabel: bottlePriceMatch[1].trim(),
+    };
+  }
+
+  // 3. Parse explicit pack count if present in rawPack (e.g. "100's pack: ৳ 150.00")
+  const explicitPackMatch = rawPack.match(/\((\d+)'s\s*pack\s*:\s*৳?\s*([\d,.]+)\)/i);
+  const hasExplicitUnitPriceInPack = /Unit\s*Price\s*:\s*৳?\s*[\d,.]+/i.test(rawPack);
+
+  let packSizeNum: number | null =
+    typeof med.packSize === 'number' && Number.isFinite(med.packSize) && med.packSize > 0
+      ? med.packSize
+      : null;
+
+  if (!packSizeNum && explicitPackMatch) {
+    const parsedCount = Number(explicitPackMatch[1]);
+    if (Number.isFinite(parsedCount) && parsedCount > 0) {
+      packSizeNum = parsedCount;
+    }
+  }
+
+  const packMrp = hasValidPrice(med.mrp) ? med.mrp : null;
+
+  // 4. Determine reliable unit price without fabricating values
+  let unitPrice: number | null = null;
+  if (hasValidPrice(med.unitPrice)) {
+    // Trust recorded unitPrice when supported by packSize, explicit Unit Price label, or bottle/single unit
+    if (packSizeNum !== null || hasExplicitUnitPriceInPack || LIQUID_OR_BOTTLE_FORMS.has(formKey)) {
+      unitPrice = med.unitPrice;
+    }
+  } else if (packMrp !== null && packSizeNum !== null) {
+    unitPrice = Number((packMrp / packSizeNum).toFixed(2));
+  }
+
+  // 5. Build clean, honest pack size label
+  let packSizeLabel: string | null = null;
+  if (explicitPackMatch) {
+    const count = explicitPackMatch[1];
+    packSizeLabel = isBn ? `${formatNumberBn(count)} পিসের প্যাক` : `${count}'s pack`;
+  } else if (rawPack && !/^Unit\s*Price/i.test(rawPack)) {
+    packSizeLabel = formatPackUnitDisplay(rawPack, packSizeNum ?? undefined);
+  } else if (packSizeNum !== null) {
+    const formWord = formatDosageFormLabel(med.dosageForm, med.dosageFormBn, locale);
+    const numStr = isBn ? formatNumberBn(packSizeNum) : String(packSizeNum);
+    packSizeLabel = formWord ? `${numStr} ${formWord}` : numStr;
+  }
+
+  return {
+    unitPrice,
+    unitShortLabel,
+    unitLongLabel,
+    packMrp,
+    packSizeLabel,
+  };
 }

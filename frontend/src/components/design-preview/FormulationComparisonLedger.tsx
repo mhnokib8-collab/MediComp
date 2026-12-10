@@ -7,14 +7,14 @@ import { formatBDT, formatNumberBn } from '@/lib/utils';
 import styles from '@/app/design-preview/preview.module.css';
 import {
   PreviewLocale,
+  ResolvedMedicinePricing,
   describeFormulationDifference,
   formatDosageFormLabel,
-  formatPackUnitDisplay,
   formatPriceTypeLabel,
   formatVerificationLabel,
-  hasValidPrice,
   isExactFormulationMatch,
   normalizeGenericKey,
+  resolveMedicinePricing,
 } from './types';
 
 interface FormulationComparisonLedgerProps {
@@ -27,6 +27,11 @@ interface FormulationComparisonLedgerProps {
 type LedgerTab = 'exact' | 'other';
 type SortMode = 'unit_asc' | 'unit_desc' | 'brand_asc';
 
+interface LedgerRowItem {
+  med: Medicine;
+  pricing: ResolvedMedicinePricing;
+}
+
 export function FormulationComparisonLedger({
   locale,
   medicines,
@@ -37,38 +42,49 @@ export function FormulationComparisonLedger({
   const [activeTab, setActiveTab] = useState<LedgerTab>('exact');
   const [sortMode, setSortMode] = useState<SortMode>('unit_asc');
 
+  const selectedPricing = useMemo(
+    () => resolveMedicinePricing(selectedMedicine, locale),
+    [selectedMedicine, locale]
+  );
+
   const { exactMatches, otherFormulations } = useMemo(() => {
     const targetGenericKey = normalizeGenericKey(selectedMedicine);
-    const exact: Medicine[] = [];
-    const other: Medicine[] = [];
+    const exact: LedgerRowItem[] = [];
+    const other: LedgerRowItem[] = [];
 
     for (const med of medicines) {
       if (normalizeGenericKey(med) !== targetGenericKey) continue;
+      const item: LedgerRowItem = {
+        med,
+        pricing: resolveMedicinePricing(med, locale),
+      };
       if (isExactFormulationMatch(selectedMedicine, med)) {
-        exact.push(med);
+        exact.push(item);
       } else {
-        other.push(med);
+        other.push(item);
       }
     }
 
-    const sortList = (list: Medicine[]) => {
+    const sortList = (list: LedgerRowItem[]) => {
       const copy = [...list];
       copy.sort((a, b) => {
         if (sortMode === 'brand_asc') {
-          return a.brandName.localeCompare(b.brandName);
+          return a.med.brandName.localeCompare(b.med.brandName);
         }
-        const aPrice = hasValidPrice(a.unitPrice) ? a.unitPrice : Number.POSITIVE_INFINITY;
-        const bPrice = hasValidPrice(b.unitPrice) ? b.unitPrice : Number.POSITIVE_INFINITY;
+        const aHas = a.pricing.unitPrice !== null;
+        const bHas = b.pricing.unitPrice !== null;
+        if (!aHas && !bHas) return a.med.brandName.localeCompare(b.med.brandName);
+        if (!aHas) return 1;
+        if (!bHas) return -1;
+
+        const aPrice = a.pricing.unitPrice as number;
+        const bPrice = b.pricing.unitPrice as number;
         if (sortMode === 'unit_desc') {
-          if (!hasValidPrice(a.unitPrice) && !hasValidPrice(b.unitPrice)) {
-            return a.brandName.localeCompare(b.brandName);
-          }
-          if (!hasValidPrice(a.unitPrice)) return 1;
-          if (!hasValidPrice(b.unitPrice)) return -1;
-          return bPrice - aPrice;
+          if (bPrice !== aPrice) return bPrice - aPrice;
+          return a.med.brandName.localeCompare(b.med.brandName);
         }
         if (aPrice !== bPrice) return aPrice - bPrice;
-        return a.brandName.localeCompare(b.brandName);
+        return a.med.brandName.localeCompare(b.med.brandName);
       });
       return copy;
     };
@@ -77,14 +93,13 @@ export function FormulationComparisonLedger({
       exactMatches: sortList(exact),
       otherFormulations: sortList(other),
     };
-  }, [medicines, selectedMedicine, sortMode]);
+  }, [medicines, selectedMedicine, sortMode, locale]);
 
   const rows = activeTab === 'exact' ? exactMatches : otherFormulations;
-  const refUnitPrice = hasValidPrice(selectedMedicine.unitPrice)
-    ? selectedMedicine.unitPrice
-    : null;
+  const refUnitPrice = selectedPricing.unitPrice;
 
-  const renderPriceDifference = (med: Medicine) => {
+  const renderPriceDifference = (item: LedgerRowItem) => {
+    const { med, pricing } = item;
     if (med.id === selectedMedicine.id) {
       return (
         <span className="text-xs font-semibold" style={{ color: 'var(--mc-accent)' }}>
@@ -99,11 +114,11 @@ export function FormulationComparisonLedger({
         </span>
       );
     }
-    if (refUnitPrice === null || !hasValidPrice(med.unitPrice)) {
+    if (refUnitPrice === null || pricing.unitPrice === null) {
       return <span style={{ color: 'var(--mc-ink-muted)' }}>—</span>;
     }
 
-    const diff = med.unitPrice - refUnitPrice;
+    const diff = pricing.unitPrice - refUnitPrice;
     if (Math.abs(diff) < 0.005) {
       return (
         <span className="text-xs" style={{ color: 'var(--mc-ink-muted)' }}>
@@ -116,15 +131,24 @@ export function FormulationComparisonLedger({
     if (diff < 0) {
       return (
         <span className={`${styles.tabularNum} text-xs font-semibold`} style={{ color: '#1F6A4A' }}>
-          −{absFormatted}
+          −{absFormatted}/{pricing.unitShortLabel}
         </span>
       );
     }
     return (
       <span className={`${styles.tabularNum} text-xs`} style={{ color: 'var(--mc-ink-muted)' }}>
-        +{absFormatted}
+        +{absFormatted}/{pricing.unitShortLabel}
       </span>
     );
+  };
+
+  const renderFormulationSummary = (med: Medicine) => {
+    const parts = [
+      med.genericName,
+      med.strength,
+      formatDosageFormLabel(med.dosageForm, med.dosageFormBn, locale),
+    ].filter(Boolean);
+    return parts.join(' · ');
   };
 
   const renderFormulationShort = (med: Medicine) => {
@@ -146,46 +170,49 @@ export function FormulationComparisonLedger({
               style={{ color: 'var(--mc-ink)' }}
             >
               {isBn
-                ? 'একই ফর্মুলেশনের ব্র্যান্ড তুলনা'
-                : 'Brands with matching formulations'}
+                ? 'একই ফর্মুলেশনের প্রতি পিস দাম তুলনা'
+                : 'Compare per-piece prices across matching formulations'}
             </h2>
             <p className="mt-1.5 text-sm sm:text-base" style={{ color: 'var(--mc-ink-secondary)' }}>
               {isBn
-                ? 'সক্রিয় উপাদান (Generic INN), মাত্রা, ডোজেজ ফর্ম, প্রয়োগপথ ও রিলিজ মেকানিজম অনুযায়ী তালিকাভুক্ত।'
-                : 'Grouped strictly by generic INN, strength, dosage form, route, and release mechanism.'}
+                ? 'প্রতিটি প্রস্তুতকারকের প্রতি পিস দাম (৳/পিস) কম থেকে বেশি ক্রমে সাজানো। প্যাক MRP সহায়ক তথ্য হিসেবে আলাদাভাবে দেখানো হয়েছে।'
+                : 'Ordered by per-piece price from lowest to highest, with full pack MRP shown separately as supporting context.'}
             </p>
           </div>
 
-          {/* Compact Selected Medicine Strip */}
+          {/* Compact Selected Medicine Strip — Unit Price Primary */}
           <div
-            className="flex items-center justify-between gap-4 rounded-lg px-3.5 py-2.5 lg:min-w-[330px]"
+            className="flex items-center justify-between gap-4 rounded-lg px-3.5 py-2.5 lg:min-w-[350px]"
             style={{
               backgroundColor: 'rgba(239, 236, 248, 0.85)',
               border: '1px solid var(--mc-hairline)',
             }}
           >
             <div className="min-w-0">
+              <div className="truncate text-[11px] font-medium" style={{ color: 'var(--mc-ink-muted)' }}>
+                {isBn
+                  ? selectedMedicine.manufacturerBn || selectedMedicine.manufacturer || '—'
+                  : selectedMedicine.manufacturer || '—'}
+              </div>
               <div className="truncate text-sm font-semibold" style={{ color: 'var(--mc-ink)' }}>
                 {selectedMedicine.brandName}
-                <span
-                  className="ml-1.5 text-xs font-normal"
-                  style={{ color: 'var(--mc-ink-secondary)' }}
-                >
-                  · {selectedMedicine.genericName}
-                </span>
               </div>
-              <div className="truncate text-xs" style={{ color: 'var(--mc-ink-muted)' }}>
-                {renderFormulationShort(selectedMedicine)}
+              <div className="truncate text-xs" style={{ color: 'var(--mc-ink-secondary)' }}>
+                {renderFormulationSummary(selectedMedicine)}
               </div>
             </div>
             <div className={`${styles.tabularNum} shrink-0 text-right`}>
-              <div className="text-base font-semibold" style={{ color: 'var(--mc-accent)' }}>
-                {hasValidPrice(selectedMedicine.unitPrice)
-                  ? formatBDT(selectedMedicine.unitPrice, locale)
+              <div className="text-lg font-bold leading-tight" style={{ color: 'var(--mc-accent)' }}>
+                {selectedPricing.unitPrice !== null
+                  ? `${formatBDT(selectedPricing.unitPrice, locale)} / ${selectedPricing.unitShortLabel}`
                   : '—'}
               </div>
-              <div className="text-[11px]" style={{ color: 'var(--mc-ink-muted)' }}>
-                {isBn ? 'প্রতি একক' : 'per unit'}
+              <div className="text-[11px] font-medium" style={{ color: 'var(--mc-ink-muted)' }}>
+                {selectedPricing.unitPrice !== null
+                  ? selectedPricing.unitLongLabel
+                  : isBn
+                    ? 'তথ্য নেই'
+                    : 'Unavailable'}
               </div>
             </div>
           </div>
@@ -272,10 +299,10 @@ export function FormulationComparisonLedger({
                 }}
               >
                 <option value="unit_asc">
-                  {isBn ? 'প্রতি একক দাম (কম থেকে বেশি)' : 'Unit price (low to high)'}
+                  {isBn ? 'প্রতি পিস দাম (কম থেকে বেশি)' : 'Per-piece price (low to high)'}
                 </option>
                 <option value="unit_desc">
-                  {isBn ? 'প্রতি একক দাম (বেশি থেকে কম)' : 'Unit price (high to low)'}
+                  {isBn ? 'প্রতি পিস দাম (বেশি থেকে কম)' : 'Per-piece price (high to low)'}
                 </option>
                 <option value="brand_asc">
                   {isBn ? 'ব্র্যান্ড নাম (A–Z)' : 'Brand name (A–Z)'}
@@ -330,24 +357,24 @@ export function FormulationComparisonLedger({
                 <table className={styles.ledgerTable}>
                   <thead>
                     <tr>
-                      <th scope="col">{isBn ? 'ব্র্যান্ড ও প্রস্তুতকারক' : 'Brand & Manufacturer'}</th>
                       <th scope="col">
-                        {isBn ? 'ফর্মুলেশন' : 'Formulation'}
+                        {isBn ? 'প্রস্তুতকারক ও ব্র্যান্ড' : 'Manufacturer & Brand'}
                       </th>
                       <th scope="col" className="text-right">
-                        {isBn ? 'প্যাক MRP' : 'Pack MRP'}
+                        {isBn ? 'প্রতি পিস দাম (৳/পিস)' : 'Unit Price (৳/piece)'}
                       </th>
                       <th scope="col" className="text-right">
-                        {isBn ? 'প্রতি একক দাম' : 'Unit Price'}
+                        {isBn ? 'প্যাক MRP ও সাইজ' : 'Pack MRP & Size'}
                       </th>
                       <th scope="col" className="text-right">
-                        {isBn ? 'তুলনা' : 'Difference'}
+                        {isBn ? 'পার্থক্য' : 'Difference'}
                       </th>
                       <th scope="col">{isBn ? 'তথ্যসূত্র' : 'Source'}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map((med) => {
+                    {rows.map((item) => {
+                      const { med, pricing } = item;
                       const isSelected = med.id === selectedMedicine.id;
                       const verificationLabel = formatVerificationLabel(
                         med.verificationStatus,
@@ -364,40 +391,45 @@ export function FormulationComparisonLedger({
                           key={med.id}
                           className={isSelected ? styles.ledgerRowSelected : undefined}
                         >
+                          {/* Column 1: Manufacturer -> Brand -> Generic · Strength · Dosage Form */}
                           <td>
-                            <button
-                              type="button"
-                              onClick={() => onSelectMedicine(med)}
-                              className={`${styles.focusRing} cursor-pointer text-left text-[0.95rem] font-semibold hover:underline`}
-                              style={{ color: 'var(--mc-ink)' }}
-                            >
-                              {med.brandName}
-                            </button>
-                            {isBn && med.brandNameBn && med.brandNameBn !== med.brandName && (
-                              <span
-                                className="ml-1.5 text-xs"
-                                style={{ color: 'var(--mc-ink-muted)' }}
-                              >
-                                ({med.brandNameBn})
-                              </span>
-                            )}
                             <div
-                              className="mt-1 text-xs leading-snug"
+                              className="text-xs font-semibold leading-snug"
                               style={{ color: 'var(--mc-ink-secondary)' }}
                             >
                               {isBn
                                 ? med.manufacturerBn || med.manufacturer || '—'
                                 : med.manufacturer || '—'}
                             </div>
-                          </td>
-
-                          <td>
-                            <div className="text-sm font-medium" style={{ color: 'var(--mc-ink)' }}>
-                              {renderFormulationShort(med) || '—'}
+                            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+                              <button
+                                type="button"
+                                onClick={() => onSelectMedicine(med)}
+                                className={`${styles.focusRing} cursor-pointer text-left text-base font-semibold hover:underline`}
+                                style={{ color: 'var(--mc-ink)' }}
+                              >
+                                {med.brandName}
+                              </button>
+                              {isBn && med.brandNameBn && med.brandNameBn !== med.brandName && (
+                                <span className="text-xs" style={{ color: 'var(--mc-ink-muted)' }}>
+                                  ({med.brandNameBn})
+                                </span>
+                              )}
                             </div>
-                            <div className="mt-1 text-xs" style={{ color: 'var(--mc-ink-muted)' }}>
-                              {[med.route, med.releaseMechanism].filter(Boolean).join(' · ') || '—'}
+                            <div
+                              className="mt-1 text-xs leading-snug"
+                              style={{ color: 'var(--mc-ink-muted)' }}
+                            >
+                              {renderFormulationSummary(med)}
                             </div>
+                            {(med.route || med.releaseMechanism) && (
+                              <div
+                                className="mt-0.5 text-[11px]"
+                                style={{ color: 'var(--mc-ink-muted)' }}
+                              >
+                                {[med.route, med.releaseMechanism].filter(Boolean).join(' · ')}
+                              </div>
+                            )}
                             {diffs.length > 0 && (
                               <div
                                 className="mt-1.5 text-xs font-medium"
@@ -408,33 +440,65 @@ export function FormulationComparisonLedger({
                             )}
                           </td>
 
+                          {/* Column 2 (PRIMARY): Per-Piece Price */}
                           <td className={`${styles.tabularNum} whitespace-nowrap text-right`}>
-                            <div className="text-sm font-medium" style={{ color: 'var(--mc-ink)' }}>
-                              {hasValidPrice(med.mrp) ? formatBDT(med.mrp, locale) : '—'}
-                            </div>
-                            <div className="mt-1 text-xs" style={{ color: 'var(--mc-ink-muted)' }}>
-                              {formatPackUnitDisplay(med.packUnit, med.packSize)}
-                            </div>
+                            {pricing.unitPrice !== null ? (
+                              <>
+                                <div
+                                  className="text-xl font-bold leading-tight"
+                                  style={{ color: 'var(--mc-ink)' }}
+                                >
+                                  {formatBDT(pricing.unitPrice, locale)}
+                                  <span
+                                    className="ml-1 text-xs font-semibold"
+                                    style={{ color: 'var(--mc-accent)' }}
+                                  >
+                                    / {pricing.unitShortLabel}
+                                  </span>
+                                </div>
+                                <div
+                                  className="mt-1 text-xs font-medium"
+                                  style={{ color: 'var(--mc-ink-muted)' }}
+                                >
+                                  {pricing.unitLongLabel}
+                                </div>
+                              </>
+                            ) : (
+                              <div className="text-sm" style={{ color: 'var(--mc-ink-muted)' }}>
+                                {isBn ? 'তথ্য নেই' : 'Unavailable'}
+                              </div>
+                            )}
                           </td>
 
+                          {/* Column 3 (SECONDARY): Full Pack MRP & Pack Size */}
                           <td className={`${styles.tabularNum} whitespace-nowrap text-right`}>
-                            <div
-                              className="text-[1.0625rem] font-semibold"
-                              style={{ color: 'var(--mc-ink)' }}
-                            >
-                              {hasValidPrice(med.unitPrice)
-                                ? formatBDT(med.unitPrice, locale)
-                                : '—'}
+                            <div className="text-xs" style={{ color: 'var(--mc-ink-secondary)' }}>
+                              <span style={{ color: 'var(--mc-ink-muted)' }}>
+                                {isBn ? 'প্যাক MRP: ' : 'Pack MRP: '}
+                              </span>
+                              <span className="font-medium" style={{ color: 'var(--mc-ink)' }}>
+                                {pricing.packMrp !== null
+                                  ? formatBDT(pricing.packMrp, locale)
+                                  : '—'}
+                              </span>
                             </div>
-                            <div className="mt-0.5 text-xs" style={{ color: 'var(--mc-ink-muted)' }}>
-                              {priceTypeLabel || (isBn ? 'প্রতি একক' : 'per unit')}
-                            </div>
+                            {pricing.packSizeLabel && (
+                              <div
+                                className="mt-1 text-xs"
+                                style={{ color: 'var(--mc-ink-muted)' }}
+                              >
+                                {isBn ? 'প্যাক সাইজ: ' : 'Pack size: '}
+                                {pricing.packSizeLabel}
+                              </div>
+                            )}
                           </td>
 
+                          {/* Column 4: Per-Unit Difference */}
                           <td className="whitespace-nowrap text-right">
-                            {renderPriceDifference(med)}
+                            {renderPriceDifference(item)}
                           </td>
 
+                          {/* Column 5: Recorded Source Metadata */}
                           <td className="max-w-[230px]">
                             <div
                               className="text-xs font-medium leading-snug"
@@ -446,7 +510,7 @@ export function FormulationComparisonLedger({
                               className="mt-1 text-[11px] leading-snug"
                               style={{ color: 'var(--mc-ink-muted)' }}
                             >
-                              {[verificationLabel, med.registrationNumber]
+                              {[priceTypeLabel, verificationLabel, med.registrationNumber]
                                 .filter(Boolean)
                                 .join(' · ') || '—'}
                             </div>
@@ -459,9 +523,10 @@ export function FormulationComparisonLedger({
               </div>
             </div>
 
-            {/* MOBILE STRUCTURED COMPARISON ROWS (< 768px, crafted for 375px & 390px) */}
+            {/* MOBILE STRUCTURED COMPARISON CARDS (< 768px, 375px & 390px) */}
             <div className="mt-4 space-y-2.5 md:hidden">
-              {rows.map((med) => {
+              {rows.map((item) => {
+                const { med, pricing } = item;
                 const isSelected = med.id === selectedMedicine.id;
                 const verificationLabel = formatVerificationLabel(med.verificationStatus, locale);
                 const priceTypeLabel = formatPriceTypeLabel(med.priceType, locale);
@@ -475,95 +540,104 @@ export function FormulationComparisonLedger({
                     key={med.id}
                     className={`${styles.mobileLedgerCard} ${
                       isSelected ? styles.mobileLedgerCardSelected : ''
-                    } rounded-lg px-3.5 py-3`}
+                    } rounded-lg px-3.5 py-3.5`}
                   >
-                    {/* Row 1: Brand & Manufacturer (left) | Prominent Unit Price (right) */}
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <button
-                          type="button"
-                          onClick={() => onSelectMedicine(med)}
-                          className={`${styles.focusRing} cursor-pointer text-left text-[0.95rem] font-semibold leading-snug`}
-                          style={{ color: 'var(--mc-ink)' }}
-                        >
-                          {med.brandName}
-                        </button>
-                        <p
-                          className="mt-0.5 truncate text-xs"
-                          style={{ color: 'var(--mc-ink-secondary)' }}
-                        >
-                          {isBn
-                            ? med.manufacturerBn || med.manufacturer || '—'
-                            : med.manufacturer || '—'}
-                        </p>
-                      </div>
-
-                      <div className={`${styles.tabularNum} shrink-0 text-right`}>
-                        <div
-                          className="text-lg font-semibold leading-tight"
-                          style={{ color: 'var(--mc-ink)' }}
-                        >
-                          {hasValidPrice(med.unitPrice) ? formatBDT(med.unitPrice, locale) : '—'}
-                        </div>
-                        <div className="mt-0.5 flex items-center justify-end gap-1.5 text-[11px]">
-                          <span style={{ color: 'var(--mc-ink-muted)' }}>
-                            {isBn ? 'প্রতি একক' : 'per unit'}
-                          </span>
-                          <span>·</span>
-                          {renderPriceDifference(med)}
-                        </div>
-                      </div>
+                    {/* Hierarchy 1: Manufacturer -> Brand -> Generic · Strength · Form */}
+                    <div>
+                      <p
+                        className="text-xs font-semibold leading-snug"
+                        style={{ color: 'var(--mc-ink-secondary)' }}
+                      >
+                        {isBn
+                          ? med.manufacturerBn || med.manufacturer || '—'
+                          : med.manufacturer || '—'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => onSelectMedicine(med)}
+                        className={`${styles.focusRing} mt-0.5 cursor-pointer text-left text-base font-bold leading-snug`}
+                        style={{ color: 'var(--mc-ink)' }}
+                      >
+                        {med.brandName}
+                      </button>
+                      <p
+                        className="mt-0.5 text-xs leading-snug"
+                        style={{ color: 'var(--mc-ink-muted)' }}
+                      >
+                        {renderFormulationSummary(med)}
+                      </p>
                     </div>
 
-                    {/* Row 2: Structured 2-Column Metadata (Pack MRP & Strength/Form) */}
+                    {/* Hierarchy 2 (PRIMARY PRICE): Prominent Per-Piece Price */}
                     <div
-                      className="mt-2.5 grid grid-cols-2 gap-3 pt-2.5 text-xs"
+                      className="mt-3 flex items-baseline justify-between gap-2 pt-2.5"
                       style={{ borderTop: '1px solid var(--mc-hairline)' }}
                     >
-                      <div className="min-w-0">
-                        <div className="text-[11px]" style={{ color: 'var(--mc-ink-muted)' }}>
-                          {isBn ? 'প্যাক MRP' : 'Pack MRP'}
-                        </div>
-                        <div
-                          className={`${styles.tabularNum} mt-0.5 font-medium`}
-                          style={{ color: 'var(--mc-ink)' }}
-                        >
-                          {hasValidPrice(med.mrp) ? formatBDT(med.mrp, locale) : '—'}
-                        </div>
-                        <div
-                          className="truncate text-[11px]"
-                          style={{ color: 'var(--mc-ink-muted)' }}
-                        >
-                          {formatPackUnitDisplay(med.packUnit, med.packSize)}
-                        </div>
+                      <div className={styles.tabularNum}>
+                        {pricing.unitPrice !== null ? (
+                          <div className="flex flex-wrap items-baseline gap-x-1.5">
+                            <span
+                              className="text-xl font-bold leading-none"
+                              style={{ color: 'var(--mc-ink)' }}
+                            >
+                              {formatBDT(pricing.unitPrice, locale)}
+                            </span>
+                            <span
+                              className="text-xs font-semibold"
+                              style={{ color: 'var(--mc-accent)' }}
+                            >
+                              / {pricing.unitShortLabel} ({pricing.unitLongLabel})
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-sm" style={{ color: 'var(--mc-ink-muted)' }}>
+                            {isBn ? 'প্রতি পিস দাম নেই' : 'Per-piece price unavailable'}
+                          </span>
+                        )}
                       </div>
 
-                      <div className="min-w-0">
-                        <div className="text-[11px]" style={{ color: 'var(--mc-ink-muted)' }}>
-                          {isBn ? 'মাত্রা ও ফর্ম' : 'Strength & Form'}
-                        </div>
-                        <div className="mt-0.5 font-medium" style={{ color: 'var(--mc-ink)' }}>
-                          {renderFormulationShort(med) || '—'}
-                        </div>
-                        <div
-                          className="truncate text-[11px]"
-                          style={{ color: 'var(--mc-ink-muted)' }}
-                        >
-                          {[med.route, med.releaseMechanism].filter(Boolean).join(' · ') || '—'}
-                        </div>
-                      </div>
+                      <div className="shrink-0">{renderPriceDifference(item)}</div>
                     </div>
 
-                    {diffs.length > 0 && (
-                      <div
-                        className="mt-2 text-xs font-medium"
-                        style={{ color: 'var(--mc-accent)' }}
-                      >
-                        {diffs.join(', ')}
+                    {/* Hierarchy 3 (SECONDARY PRICE): Pack MRP & Pack Size in smaller supporting text */}
+                    <div
+                      className={`${styles.tabularNum} mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs`}
+                      style={{ color: 'var(--mc-ink-muted)' }}
+                    >
+                      <span>
+                        {isBn ? 'প্যাক MRP: ' : 'Pack MRP: '}
+                        <strong className="font-medium" style={{ color: 'var(--mc-ink-secondary)' }}>
+                          {pricing.packMrp !== null ? formatBDT(pricing.packMrp, locale) : '—'}
+                        </strong>
+                      </span>
+                      {pricing.packSizeLabel && (
+                        <span>
+                          {isBn ? 'প্যাক সাইজ: ' : 'Pack size: '}
+                          {pricing.packSizeLabel}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Optional formulation details / difference notice */}
+                    {(med.route || med.releaseMechanism || diffs.length > 0) && (
+                      <div className="mt-1.5 text-[11px]" style={{ color: 'var(--mc-ink-muted)' }}>
+                        <span>
+                          {[renderFormulationShort(med), med.route, med.releaseMechanism]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                        {diffs.length > 0 && (
+                          <span
+                            className="ml-1.5 font-medium"
+                            style={{ color: 'var(--mc-accent)' }}
+                          >
+                            ({diffs.join(', ')})
+                          </span>
+                        )}
                       </div>
                     )}
 
-                    {/* Row 3: Source Attribution */}
+                    {/* Source Attribution */}
                     {(med.dataSource || verificationLabel || priceTypeLabel) && (
                       <div
                         className="mt-2 pt-2 text-[11px] leading-snug"

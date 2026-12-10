@@ -9,8 +9,8 @@ import {
   PreviewLocale,
   SearchScope,
   formatDosageFormLabel,
-  hasValidPrice,
   normalizeToken,
+  resolveMedicinePricing,
 } from './types';
 
 interface MedicineSearchHeroProps {
@@ -463,6 +463,7 @@ export function MedicineSearchHero({
                   {matches.map((med, idx) => {
                     const isHighlighted = idx === activeIndex;
                     const isSelected = med.id === selectedMedicine.id;
+                    const pricing = resolveMedicinePricing(med, locale);
                     return (
                       <li
                         key={med.id}
@@ -482,6 +483,14 @@ export function MedicineSearchHero({
                           }}
                         >
                           <div className="min-w-0 flex-1">
+                            <div
+                              className="truncate text-[11px] font-medium"
+                              style={{ color: 'var(--mc-ink-muted)' }}
+                            >
+                              {isBn
+                                ? med.manufacturerBn || med.manufacturer || '—'
+                                : med.manufacturer || '—'}
+                            </div>
                             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                               <span
                                 className="text-sm font-semibold"
@@ -489,40 +498,36 @@ export function MedicineSearchHero({
                               >
                                 {med.brandName}
                               </span>
-                              {med.strength && (
-                                <span
-                                  className="text-xs font-medium"
-                                  style={{ color: 'var(--mc-ink-muted)' }}
-                                >
-                                  {med.strength}
-                                </span>
-                              )}
-                              {med.dosageForm && (
-                                <span className="text-xs" style={{ color: 'var(--mc-ink-muted)' }}>
-                                  {formatDosageFormLabel(med.dosageForm, med.dosageFormBn, locale)}
-                                </span>
-                              )}
-                            </div>
-                            <div
-                              className="mt-0.5 truncate text-xs"
-                              style={{ color: 'var(--mc-ink-secondary)' }}
-                            >
-                              {med.genericName}
-                              {med.manufacturer ? ` — ${med.manufacturer}` : ''}
+                              <span
+                                className="text-xs"
+                                style={{ color: 'var(--mc-ink-secondary)' }}
+                              >
+                                {[
+                                  med.genericName,
+                                  med.strength,
+                                  formatDosageFormLabel(med.dosageForm, med.dosageFormBn, locale),
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </span>
                             </div>
                           </div>
 
                           <div className={`${styles.tabularNum} shrink-0 text-right`}>
                             <div
-                              className="text-sm font-semibold"
+                              className="text-sm font-bold"
                               style={{ color: 'var(--mc-ink)' }}
                             >
-                              {hasValidPrice(med.unitPrice)
-                                ? formatBDT(med.unitPrice, locale)
+                              {pricing.unitPrice !== null
+                                ? `${formatBDT(pricing.unitPrice, locale)} / ${pricing.unitShortLabel}`
                                 : '—'}
                             </div>
                             <div className="text-[11px]" style={{ color: 'var(--mc-ink-muted)' }}>
-                              {isBn ? 'প্রতি একক' : 'per unit'}
+                              {pricing.unitPrice !== null
+                                ? pricing.unitLongLabel
+                                : isBn
+                                  ? 'তথ্য নেই'
+                                  : 'Unavailable'}
                             </div>
                           </div>
                         </button>

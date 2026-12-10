@@ -41,8 +41,13 @@
 }
 
 .langBn {
-  font-family: var(--font-editorial-bn-sans), var(--font-editorial-sans), sans-serif;
+  font-family: var(--font-editorial-bn-sans), 'Noto Sans Bengali', var(--font-editorial-sans), sans-serif;
   line-height: 1.68;
+  letter-spacing: 0;
+  word-spacing: normal;
+  font-feature-settings: normal;
+  font-variant-ligatures: normal;
+  text-rendering: optimizeLegibility;
 }
 
 .serifHeading {
@@ -53,14 +58,22 @@
 }
 
 .langBn .serifHeading {
-  font-family: var(--font-editorial-bn-serif), var(--font-editorial-serif), serif;
-  letter-spacing: -0.01em;
-  line-height: 1.3;
+  font-family: var(--font-editorial-bn-serif), 'Noto Serif Bengali', var(--font-editorial-bn-sans), serif;
+  letter-spacing: 0;
+  line-height: 1.32;
   font-weight: 600;
+  font-feature-settings: normal;
 }
 
 .tabularNum {
   font-variant-numeric: tabular-nums;
+}
+
+/* Preserve clean Bengali numeral glyph shaping without Latin stylistic cv-overrides */
+.langBn .tabularNum {
+  font-family: var(--font-editorial-bn-sans), 'Noto Sans Bengali', sans-serif;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: 0;
 }
 
 /* Accessible focus ring (WCAG 2.2 visible perimeter) */

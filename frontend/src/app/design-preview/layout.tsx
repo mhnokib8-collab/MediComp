@@ -3,7 +3,7 @@ import {
   Newsreader,
   Plus_Jakarta_Sans,
   Noto_Serif_Bengali,
-  Hind_Siliguri,
+  Noto_Sans_Bengali,
 } from 'next/font/google';
 import styles from './preview.module.css';
 
@@ -22,14 +22,14 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 const notoSerifBengali = Noto_Serif_Bengali({
-  subsets: ['bengali'],
+  subsets: ['bengali', 'latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-editorial-bn-serif',
   display: 'swap',
 });
 
-const hindSiliguri = Hind_Siliguri({
-  subsets: ['bengali'],
+const notoSansBengali = Noto_Sans_Bengali({
+  subsets: ['bengali', 'latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-editorial-bn-sans',
   display: 'swap',
@@ -38,7 +38,7 @@ const hindSiliguri = Hind_Siliguri({
 export const metadata: Metadata = {
   title: 'MediCompare BD — Editorial Design Preview',
   description:
-    'Isolated editorial design preview for MediCompare BD medicine search, formulation comparison, and price source transparency.',
+    'Isolated editorial design preview for MediCompare BD medicine search, formulation comparison, and per-piece price transparency.',
 };
 
 export default function DesignPreviewLayout({
@@ -48,7 +48,7 @@ export default function DesignPreviewLayout({
 }) {
   return (
     <div
-      className={`${styles.previewRoot} ${newsreader.variable} ${plusJakarta.variable} ${notoSerifBengali.variable} ${hindSiliguri.variable}`}
+      className={`${styles.previewRoot} ${newsreader.variable} ${plusJakarta.variable} ${notoSerifBengali.variable} ${notoSansBengali.variable}`}
     >
       {children}
     </div>
