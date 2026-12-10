@@ -93,6 +93,9 @@ export function MedicineSearchBar({
   const [dosageFilter, setDosageFilter] = useState<string>(initialDosageForm);
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [apiMatches, setApiMatches] = useState<Medicine[] | null>(null);
+  const [apiTotalMatches, setApiTotalMatches] = useState<number | null>(null);
+  const [isFetchingApi, setIsFetchingApi] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -151,17 +154,73 @@ export function MedicineSearchBar({
       .map(([form]) => form);
   }, [medicines]);
 
+  // Fetch live autocomplete matches from the full 21,646-medicine database API
+  useEffect(() => {
+    const trimmed = debouncedQuery.trim();
+    if (!trimmed) {
+      setApiMatches(null);
+      setApiTotalMatches(null);
+      setIsFetchingApi(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+    setIsFetchingApi(true);
+
+    const params = new URLSearchParams({
+      q: trimmed,
+      type: scope,
+      limit: dosageFilter === 'all' ? '12' : '40',
+    });
+
+    fetch(`/api/medicines/search?${params.toString()}`, {
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        if (data && Array.isArray(data.results)) {
+          setApiMatches(data.results as Medicine[]);
+          setApiTotalMatches(
+            typeof data.total_matches === 'number' ? data.total_matches : data.results.length
+          );
+        } else {
+          setApiMatches(null);
+          setApiTotalMatches(null);
+        }
+      })
+      .catch((err) => {
+        if (err?.name === 'AbortError' || !active) return;
+        setApiMatches(null);
+        setApiTotalMatches(null);
+      })
+      .finally(() => {
+        if (active) setIsFetchingApi(false);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [debouncedQuery, scope, dosageFilter]);
+
   const { suggestions, totalMatches } = useMemo(() => {
     if (!debouncedQuery.trim()) {
       return { suggestions: [], totalMatches: 0 };
     }
-    const res = executeMedicineSearch(medicines, debouncedQuery, scope, dosageFilter, locale);
+    const pool = apiMatches !== null ? apiMatches : medicines;
+    const res = executeMedicineSearch(pool, debouncedQuery, scope, dosageFilter, locale);
     const ranked = sortForAutocomplete(res.items);
+    const total =
+      apiMatches !== null && dosageFilter === 'all' && apiTotalMatches !== null
+        ? Math.max(apiTotalMatches, res.totalCount)
+        : res.totalCount;
     return {
       suggestions: ranked.slice(0, 8),
-      totalMatches: res.totalCount,
+      totalMatches: total,
     };
-  }, [medicines, debouncedQuery, scope, dosageFilter, locale]);
+  }, [apiMatches, apiTotalMatches, medicines, debouncedQuery, scope, dosageFilter, locale]);
 
   const navigateToSearch = (nextParams: {
     q?: string;
@@ -304,7 +363,7 @@ export function MedicineSearchBar({
               }}
             />
 
-            {isSearching ? (
+            {isSearching || isFetchingApi ? (
               <Loader2
                 className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin"
                 style={{ color: 'var(--mc-accent)' }}
@@ -469,7 +528,7 @@ export function MedicineSearchBar({
               backgroundColor: 'var(--mc-ice)',
             }}
           >
-            {isSearching ? (
+            {isSearching || isFetchingApi ? (
               <span className="inline-flex items-center gap-1.5">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                 {isBn ? 'অনুসন্ধান করা হচ্ছে...' : 'Searching medicines...'}

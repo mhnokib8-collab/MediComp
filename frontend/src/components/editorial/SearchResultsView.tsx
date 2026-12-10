@@ -3,9 +3,10 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, ChevronDown } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Loader2 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { MEDICINES } from '@/data/bangladeshMedicines';
+import { Medicine } from '@/types/medicine';
 import { formatBDT, formatNumberBn } from '@/lib/utils';
 import styles from '@/styles/editorial.module.css';
 import {
@@ -50,6 +51,8 @@ export function SearchResultsView() {
   const [sortMode, setSortMode] = useState<SortMode>('unit_asc');
   const [detailMedicineId, setDetailMedicineId] = useState<string | null>(null);
   const [calculatorMedicineId, setCalculatorMedicineId] = useState<string | null>(null);
+  const [apiRecords, setApiRecords] = useState<Medicine[]>([]);
+  const [isLoadingApi, setIsLoadingApi] = useState(false);
 
   // Honor explicit ?lang=en|bn in shared URLs if provided
   useEffect(() => {
@@ -58,17 +61,132 @@ export function SearchResultsView() {
     }
   }, [urlLangParam, setLocale]);
 
+  // Fetch matching records & exact-formulation alternatives from the full 21,646-medicine database API
+  useEffect(() => {
+    if (!urlQ && !urlId) {
+      setApiRecords([]);
+      setIsLoadingApi(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+    setIsLoadingApi(true);
+
+    async function loadFromDatabase() {
+      const collected = new Map<string, Medicine>();
+      const addAll = (list?: Medicine[] | null) => {
+        if (!Array.isArray(list)) return;
+        for (const m of list) {
+          if (m && m.id) collected.set(m.id, m);
+        }
+      };
+
+      try {
+        let primaryRefId = urlId;
+
+        if (urlId) {
+          const altRes = await fetch(
+            `/api/medicines/alternatives?id=${encodeURIComponent(urlId)}`,
+            { signal: controller.signal }
+          );
+          if (altRes.ok) {
+            const altData = await altRes.json();
+            if (altData?.reference_medicine?.id) {
+              collected.set(altData.reference_medicine.id, altData.reference_medicine);
+            }
+            addAll(altData?.exactMatches);
+            addAll(altData?.alternativeFormulations);
+          } else {
+            const singleRes = await fetch(
+              `/api/medicines/${encodeURIComponent(urlId)}`,
+              { signal: controller.signal }
+            );
+            if (singleRes.ok) {
+              const singleData = await singleRes.json();
+              if (singleData?.id) collected.set(singleData.id, singleData);
+            }
+          }
+        }
+
+        if (urlQ) {
+          const params = new URLSearchParams({
+            q: urlQ,
+            type: urlScope,
+            limit: '100',
+          });
+          const searchRes = await fetch(`/api/medicines/search?${params.toString()}`, {
+            signal: controller.signal,
+          });
+          if (searchRes.ok) {
+            const searchData = await searchRes.json();
+            addAll(searchData?.results);
+            if (!primaryRefId && Array.isArray(searchData?.results) && searchData.results.length > 0) {
+              primaryRefId = searchData.results[0].id;
+            }
+          }
+        }
+
+        // Also load all exact-formulation alternatives for the top search match so comparison & savings calculator cover the full database
+        if (!urlId && primaryRefId && urlScope !== 'manufacturer') {
+          const altRes = await fetch(
+            `/api/medicines/alternatives?id=${encodeURIComponent(primaryRefId)}`,
+            { signal: controller.signal }
+          );
+          if (altRes.ok) {
+            const altData = await altRes.json();
+            if (altData?.reference_medicine?.id) {
+              collected.set(altData.reference_medicine.id, altData.reference_medicine);
+            }
+            addAll(altData?.exactMatches);
+            addAll(altData?.alternativeFormulations);
+          }
+        }
+
+        if (active) {
+          setApiRecords(Array.from(collected.values()));
+        }
+      } catch (err: any) {
+        if (err?.name !== 'AbortError' && active) {
+          setApiRecords([]);
+        }
+      } finally {
+        if (active) setIsLoadingApi(false);
+      }
+    }
+
+    loadFromDatabase();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [urlQ, urlScope, urlId]);
+
+  // Unified deduplicated catalog: live DB results prioritized + bundled fallback
+  const activeCatalog = useMemo(() => {
+    const byId = new Map<string, Medicine>();
+    for (const m of apiRecords) {
+      byId.set(m.id, m);
+    }
+    for (const m of MEDICINES) {
+      if (!byId.has(m.id)) {
+        byId.set(m.id, m);
+      }
+    }
+    return Array.from(byId.values());
+  }, [apiRecords]);
+
   const isBn = locale === 'bn';
 
   const detailMedicine = useMemo(() => {
     if (!detailMedicineId) return null;
-    return MEDICINES.find((m) => m.id === detailMedicineId) || null;
-  }, [detailMedicineId]);
+    return activeCatalog.find((m) => m.id === detailMedicineId) || null;
+  }, [detailMedicineId, activeCatalog]);
 
   const calculatorMedicine = useMemo(() => {
     if (!calculatorMedicineId) return null;
-    return MEDICINES.find((m) => m.id === calculatorMedicineId) || null;
-  }, [calculatorMedicineId]);
+    return activeCatalog.find((m) => m.id === calculatorMedicineId) || null;
+  }, [calculatorMedicineId, activeCatalog]);
 
   const handleChangeLocale = (nextLocale: 'bn' | 'en') => {
     setLocale(nextLocale);
@@ -87,25 +205,25 @@ export function SearchResultsView() {
 
   const explicitReference = useMemo(() => {
     if (!urlId) return null;
-    return MEDICINES.find((m) => m.id === urlId) || null;
-  }, [urlId]);
+    return activeCatalog.find((m) => m.id === urlId) || null;
+  }, [urlId, activeCatalog]);
 
   const searchOutcome = useMemo(() => {
     if (!urlQ && urlForm === 'all' && !explicitReference) {
       return { items: [] as SearchResultItem[], totalCount: 0 };
     }
-    const res = executeMedicineSearch(MEDICINES, urlQ, urlScope, urlForm, locale);
+    const res = executeMedicineSearch(activeCatalog, urlQ, urlScope, urlForm, locale);
     return {
       items: sortByUnitPrice(res.items, sortMode),
       totalCount: res.totalCount,
     };
-  }, [urlQ, urlScope, urlForm, locale, sortMode, explicitReference]);
+  }, [activeCatalog, urlQ, urlScope, urlForm, locale, sortMode, explicitReference]);
 
   const { referenceMed, exactMatches, otherResults } = useMemo(() => {
     if (explicitReference) {
       const partitioned = partitionByReferenceFormulation(
         explicitReference,
-        MEDICINES,
+        activeCatalog,
         locale
       );
       return {
@@ -116,11 +234,11 @@ export function SearchResultsView() {
     }
 
     if (searchOutcome.items.length > 0 && urlScope !== 'manufacturer') {
-      const ranked = executeMedicineSearch(MEDICINES, urlQ, urlScope, urlForm, locale).items;
+      const ranked = executeMedicineSearch(activeCatalog, urlQ, urlScope, urlForm, locale).items;
       ranked.sort((a, b) => b.relevanceScore - a.relevanceScore);
       const top = ranked[0];
       if (top && top.relevanceScore >= 80) {
-        const partitioned = partitionByReferenceFormulation(top.med, MEDICINES, locale);
+        const partitioned = partitionByReferenceFormulation(top.med, activeCatalog, locale);
         const exactIds = new Set(partitioned.exactMatches.map((x) => x.med.id));
         const remaining = searchOutcome.items.filter((x) => !exactIds.has(x.med.id));
         return {
@@ -136,7 +254,7 @@ export function SearchResultsView() {
       exactMatches: [] as SearchResultItem[],
       otherResults: searchOutcome.items,
     };
-  }, [explicitReference, searchOutcome.items, urlQ, urlScope, urlForm, locale, sortMode]);
+  }, [activeCatalog, explicitReference, searchOutcome.items, urlQ, urlScope, urlForm, locale, sortMode]);
 
   const totalDisplayed = exactMatches.length + otherResults.length;
 
@@ -508,7 +626,14 @@ export function SearchResultsView() {
             </div>
           </div>
 
-          {totalDisplayed === 0 ? (
+          {isLoadingApi && totalDisplayed === 0 ? (
+            <div className={`${styles.ledgerSurface} mt-6 flex items-center justify-center gap-2.5 rounded-xl px-6 py-12 text-center`}>
+              <Loader2 className="h-4 w-4 animate-spin" style={{ color: 'var(--mc-accent)' }} aria-hidden="true" />
+              <p className="text-sm font-medium" style={{ color: 'var(--mc-ink-secondary)' }}>
+                {isBn ? 'সম্পূর্ণ ওষুধের ডেটাবেস থেকে খোঁজা হচ্ছে...' : 'Searching full medicine database...'}
+              </p>
+            </div>
+          ) : totalDisplayed === 0 ? (
             <div className={`${styles.ledgerSurface} mt-6 rounded-xl px-6 py-12 text-center`}>
               <p className="text-base font-semibold" style={{ color: 'var(--mc-ink)' }}>
                 {urlQ
@@ -627,7 +752,7 @@ export function SearchResultsView() {
 
       <EditorialSavingsCalculator
         medicine={calculatorMedicine}
-        medicines={MEDICINES}
+        medicines={activeCatalog}
         onClose={() => setCalculatorMedicineId(null)}
       />
     </div>
