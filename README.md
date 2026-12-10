@@ -3,7 +3,6 @@
 > *“Compare Medicines. Understand Better. Save Smarter.”*  
 > *“ওষুধ চিনুন, দাম তুলনা করুন, সচেতন সিদ্ধান্ত নিন।”*
 
-[![Live Demo](https://img.shields.io/badge/Live%20Website-medicomparebd.vercel.app-2E7D32?style=for-the-badge&logo=vercel)](https://medicomparebd.vercel.app)
 [![Supabase](https://img.shields.io/badge/Database-Supabase%20PostgreSQL-3ECF8E?style=for-the-badge&logo=supabase)](https://supabase.com)
 [![Next.js](https://img.shields.io/badge/Next.js-14-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
@@ -12,10 +11,10 @@
 
 ---
 
-## 🌐 Live Production Deployment
+## 🌐 Deployment
 
-- **Live Production URL:** 👉 **[https://medicomparebd.vercel.app](https://medicomparebd.vercel.app)**
-- **Cloud Database:** Hosted on **Supabase PostgreSQL 17** (Mumbai Cluster)
+- **Hosting:** Ready for deployment on **Vercel** (`frontend/` root directory)
+- **Cloud Database:** **Supabase PostgreSQL 17** (with local SQLite fallback)
 - **Dataset Scale:** **21,646** Verified DGDA medicines with sub-5ms typeahead search.
 
 ---
@@ -105,8 +104,8 @@ medicompare-bd/
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/AvengerNabil/MEDICOMPARE-BD.git
-cd MEDICOMPARE-BD
+git clone https://github.com/mhnokib8-collab/MediComp.git
+cd MediComp
 ```
 
 ### 2. Frontend Setup & Launch

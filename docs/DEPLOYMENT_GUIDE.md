@@ -27,7 +27,7 @@ Open [`backend/migrations/V002__populate_medicompare_data.sql`](file:///d:/Nokib
 
 ## 2. Vercel Frontend Deployment
 
-1. Connect GitHub repo `https://github.com/AvengerNabil/MEDICOMPARE-BD` to Vercel.
+1. Connect GitHub repo `https://github.com/mhnokib8-collab/MediComp` to Vercel.
 2. Root Directory: `frontend`
 3. Framework Preset: `Next.js`
 4. Set Environment Variables:
