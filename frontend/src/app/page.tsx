@@ -7,8 +7,11 @@ import { Medicine } from '@/types/medicine';
 import styles from '@/styles/editorial.module.css';
 import { EditorialHeader } from '@/components/editorial/EditorialHeader';
 import { MedicineSearchHero } from '@/components/editorial/MedicineSearchHero';
+import { EditorialCategoryBrowse } from '@/components/editorial/EditorialCategoryBrowse';
 import { FormulationComparisonLedger } from '@/components/editorial/FormulationComparisonLedger';
+import { EditorialManufacturerDirectory } from '@/components/editorial/EditorialManufacturerDirectory';
 import { PriceProvenanceSection } from '@/components/editorial/PriceProvenanceSection';
+import { EditorialFAQSection } from '@/components/editorial/EditorialFAQSection';
 import { EditorialFooter } from '@/components/editorial/EditorialFooter';
 import { EditorialMedicineDetailModal } from '@/components/editorial/EditorialMedicineDetailModal';
 
@@ -39,10 +42,13 @@ export default function HomePage() {
       />
 
       <main className="flex-1">
-        {/* Band 1: Clean Editorial Entry & Empty Medicine Search Interface */}
+        {/* 1. Main Search Hero (Empty Initial Search Interface) */}
         <MedicineSearchHero locale={locale} medicines={MEDICINES} />
 
-        {/* Band 2: Only rendered when a medicine is explicitly selected */}
+        {/* 2. Therapeutic Category Browse */}
+        <EditorialCategoryBrowse />
+
+        {/* 3. Formulation Comparison (Only rendered when a medicine is explicitly selected) */}
         {selectedMedicine && (
           <FormulationComparisonLedger
             locale={locale}
@@ -53,11 +59,17 @@ export default function HomePage() {
           />
         )}
 
-        {/* Band 3: General Consumer Price & Source Guidance (medicine-specific details hidden until selected) */}
+        {/* 4. Manufacturer Directory */}
+        <EditorialManufacturerDirectory />
+
+        {/* 5. Price Source & Reliability Guidance */}
         <PriceProvenanceSection
           locale={locale}
           selectedMedicine={selectedMedicine}
         />
+
+        {/* 6. Consumer FAQ Accordion */}
+        <EditorialFAQSection />
       </main>
 
       <EditorialFooter locale={locale} />

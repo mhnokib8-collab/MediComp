@@ -42,7 +42,7 @@ export function EditorialHeader({
         {/* Desktop Quiet Anchor Navigation */}
         <nav
           aria-label={isBn ? 'মূল নেভিগেশন' : 'Primary navigation'}
-          className="hidden items-center gap-7 md:flex"
+          className="hidden items-center gap-6 md:flex"
         >
           <a
             href="#search"
@@ -50,6 +50,13 @@ export function EditorialHeader({
             style={{ color: 'var(--mc-ink-secondary)' }}
           >
             {isBn ? 'অনুসন্ধান' : 'Search'}
+          </a>
+          <a
+            href="#categories"
+            className={`${styles.focusRing} text-sm font-medium transition-colors hover:opacity-100`}
+            style={{ color: 'var(--mc-ink-secondary)' }}
+          >
+            {isBn ? 'ক্যাটাগরি' : 'Categories'}
           </a>
           {hasSelectedMedicine && (
             <a
@@ -61,11 +68,25 @@ export function EditorialHeader({
             </a>
           )}
           <a
+            href="#manufacturers"
+            className={`${styles.focusRing} text-sm font-medium transition-colors hover:opacity-100`}
+            style={{ color: 'var(--mc-ink-secondary)' }}
+          >
+            {isBn ? 'প্রস্তুতকারক' : 'Manufacturers'}
+          </a>
+          <a
             href="#price-sources"
             className={`${styles.focusRing} text-sm font-medium transition-colors hover:opacity-100`}
             style={{ color: 'var(--mc-ink-secondary)' }}
           >
-            {isBn ? 'দাম ও তথ্যসূত্র' : 'Prices & Sources'}
+            {isBn ? 'তথ্যসূত্র' : 'Sources'}
+          </a>
+          <a
+            href="#faq"
+            className={`${styles.focusRing} text-sm font-medium transition-colors hover:opacity-100`}
+            style={{ color: 'var(--mc-ink-secondary)' }}
+          >
+            {isBn ? 'জিজ্ঞাসা' : 'FAQ'}
           </a>
         </nav>
 
