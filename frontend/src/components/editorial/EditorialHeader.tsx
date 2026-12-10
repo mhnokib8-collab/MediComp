@@ -44,43 +44,43 @@ export function EditorialHeader({
           aria-label={isBn ? 'মূল নেভিগেশন' : 'Primary navigation'}
           className="hidden items-center gap-6 md:flex"
         >
-          <a
-            href="#search"
+          <Link
+            href="/#search"
             className={`${styles.focusRing} text-sm font-medium transition-colors hover:opacity-100`}
             style={{ color: 'var(--mc-ink-secondary)' }}
           >
             {isBn ? 'অনুসন্ধান' : 'Search'}
-          </a>
-          <a
-            href="#categories"
+          </Link>
+          <Link
+            href="/#categories"
             className={`${styles.focusRing} text-sm font-medium transition-colors hover:opacity-100`}
             style={{ color: 'var(--mc-ink-secondary)' }}
           >
             {isBn ? 'ক্যাটাগরি' : 'Categories'}
-          </a>
+          </Link>
           {hasSelectedMedicine && (
-            <a
-              href="#comparison-ledger"
+            <Link
+              href="/#comparison-ledger"
               className={`${styles.focusRing} text-sm font-medium transition-colors hover:opacity-100`}
               style={{ color: 'var(--mc-ink-secondary)' }}
             >
               {isBn ? 'ফর্মুলেশন তুলনা' : 'Formulation Ledger'}
-            </a>
+            </Link>
           )}
-          <a
-            href="#manufacturers"
+          <Link
+            href="/#manufacturers"
             className={`${styles.focusRing} text-sm font-medium transition-colors hover:opacity-100`}
             style={{ color: 'var(--mc-ink-secondary)' }}
           >
             {isBn ? 'প্রস্তুতকারক' : 'Manufacturers'}
-          </a>
-          <a
-            href="#faq"
+          </Link>
+          <Link
+            href="/#faq"
             className={`${styles.focusRing} text-sm font-medium transition-colors hover:opacity-100`}
             style={{ color: 'var(--mc-ink-secondary)' }}
           >
             {isBn ? 'জিজ্ঞাসা' : 'FAQ'}
-          </a>
+          </Link>
         </nav>
 
         {/* Bengali / English Segmented Toggle */}

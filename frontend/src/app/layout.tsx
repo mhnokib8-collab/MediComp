@@ -8,6 +8,11 @@ import {
 import './globals.css';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { PwaManager } from '@/components/PwaManager';
+import {
+  GOOGLE_SITE_VERIFICATION,
+  SITE_NAME,
+  SITE_URL,
+} from '@/lib/siteConfig';
 
 const newsreader = Newsreader({
   subsets: ['latin'],
@@ -38,27 +43,38 @@ const notoSansBengali = Noto_Sans_Bengali({
 });
 
 export const metadata: Metadata = {
-  applicationName: 'MediCompare BD',
-  title: 'MediCompare BD — Bangladesh Medicine Intelligence & Price Comparison',
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
+  title: {
+    default: 'MediCompare BD — বাংলাদেশি ওষুধের দাম ও ফর্মুলেশন তুলনা',
+    template: '%s | MediCompare BD',
+  },
   description:
-    'Explore verified medicine information, compare matching formulations by per-piece price, and understand medicine price sources across Bangladesh.',
+    'বাংলাদেশে ব্র্যান্ড, জেনেরিক বা প্রস্তুতকারক অনুযায়ী ওষুধ খুঁজুন, একই ফর্মুলেশনের প্রতি পিস দাম তুলনা করুন এবং তালিকাভুক্ত এমআরপি তথ্য দেখুন।',
   manifest: '/manifest.webmanifest',
+  alternates: {
+    canonical: '/',
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
   keywords: [
     'Bangladesh medicine price',
-    'DGDA registered medicines',
-    'Generic medicine comparison',
-    'Square Pharmaceuticals',
-    'Beximco Pharma',
-    'Incepta',
-    'Napa',
-    'Nexum',
-    'Paracetamol BDT price',
+    'MediCompare BD',
+    'Generic medicine comparison Bangladesh',
+    'Medicine per piece price BDT',
+    'ওষুধের দাম বাংলাদেশ',
+    'জেনেরিক ওষুধ তুলনা',
   ],
-  authors: [{ name: 'MediCompare BD HealthTech' }],
+  authors: [{ name: SITE_NAME }],
+  verification: GOOGLE_SITE_VERIFICATION
+    ? { google: GOOGLE_SITE_VERIFICATION }
+    : undefined,
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'MediCompare BD',
+    title: SITE_NAME,
   },
   formatDetection: {
     telephone: false,
@@ -76,11 +92,20 @@ export const metadata: Metadata = {
     shortcut: ['/icons/favicon-32x32.png'],
   },
   openGraph: {
-    title: 'MediCompare BD — Compare Medicines. Understand Better. Save Smarter.',
+    url: '/',
+    siteName: SITE_NAME,
+    title: 'MediCompare BD — ওষুধের ফর্মুলেশন ও প্রতি পিস দামের তুলনা',
     description:
-      'Compare per-piece prices across matching formulations and inspect recorded medicine price sources in Bangladesh.',
+      'Compare per-piece listed prices across matching medicine formulations in Bangladesh. Informational reference only.',
     locale: 'bn_BD',
+    alternateLocale: ['en_US'],
     type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'MediCompare BD — Medicine Formulation & Price Comparison',
+    description:
+      'Search medicines by brand, generic INN, or manufacturer and compare per-piece listed prices in Bangladesh.',
   },
 };
 
