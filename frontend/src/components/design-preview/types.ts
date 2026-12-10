@@ -99,3 +99,58 @@ export function formatPriceTypeLabel(
   }
   return null;
 }
+
+const DOSAGE_FORM_BN_MAP: Record<string, string> = {
+  tablet: 'ট্যাবলেট',
+  capsule: 'ক্যাপসুল',
+  syrup: 'সিরাপ',
+  suspension: 'সাসপেনশন',
+  'oral suspension': 'ওরাল সাসপেনশন',
+  'powder for suspension': 'সাসপেনশন পাউডার',
+  'chewable tablet': 'চিউয়েবল ট্যাবলেট',
+  'tablet (extended release)': 'এক্সটেন্ডেড রিলিজ ট্যাবলেট',
+  'pediatric drops': 'পেডিয়াট্রিক ড্রপস',
+  injection: 'ইনজেকশন',
+  'eye drops': 'আই ড্রপস',
+  'oral solution': 'ওরাল সলিউশন',
+  inhaler: 'ইনহেলার',
+  cream: 'ক্রিম',
+  ointment: 'অয়েন্টমেন্ট',
+  gel: 'জেল',
+  suppository: 'সাপোজিটরি',
+};
+
+export function formatDosageFormLabel(
+  dosageForm: string | undefined,
+  dosageFormBn: string | undefined,
+  locale: PreviewLocale
+): string {
+  if (!dosageForm) return '';
+  if (locale !== 'bn') return dosageForm;
+  if (dosageFormBn && dosageFormBn.toLowerCase() !== dosageForm.toLowerCase()) {
+    return dosageFormBn;
+  }
+  return DOSAGE_FORM_BN_MAP[normalizeToken(dosageForm)] || dosageForm;
+}
+
+/**
+ * Formats raw packUnit strings cleanly for display without altering or fabricating values.
+ * Example: "Unit Price: ৳ 1.50,(100's pack: ৳ 150.00)," -> "100's pack: ৳ 150.00"
+ */
+export function formatPackUnitDisplay(packUnit?: string | null, packSize?: number): string {
+  if (!packUnit || !packUnit.trim()) {
+    return packSize ? `${packSize} units` : '—';
+  }
+
+  let cleaned = packUnit.trim().replace(/,+\s*$/, '');
+
+  // Strip redundant leading "Unit Price: ৳ X," when pack details follow in parentheses
+  const parenPackMatch = cleaned.match(/Unit\s*Price\s*:[^,(]+,\s*\(([^)]+)\)/i);
+  if (parenPackMatch && parenPackMatch[1]) {
+    cleaned = parenPackMatch[1].trim();
+  } else {
+    cleaned = cleaned.replace(/,\s*/g, ', ').replace(/\s+/g, ' ').trim();
+  }
+
+  return cleaned || '—';
+}

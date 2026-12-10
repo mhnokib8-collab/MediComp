@@ -7,6 +7,8 @@ import styles from '@/app/design-preview/preview.module.css';
 import {
   PreviewLocale,
   describeFormulationDifference,
+  formatDosageFormLabel,
+  formatPackUnitDisplay,
   formatPriceTypeLabel,
   formatVerificationLabel,
   hasValidPrice,
@@ -127,7 +129,7 @@ export function FormulationComparisonLedger({
   const renderFormulationMeta = (med: Medicine) => {
     const parts = [
       med.strength,
-      isBn ? med.dosageFormBn || med.dosageForm : med.dosageForm,
+      formatDosageFormLabel(med.dosageForm, med.dosageFormBn, locale),
       med.route,
       med.releaseMechanism,
     ].filter(Boolean);
@@ -259,7 +261,7 @@ export function FormulationComparisonLedger({
               id="ledger-sort"
               value={sortMode}
               onChange={(e) => setSortMode(e.target.value as SortMode)}
-              className={`${styles.focusRing} min-h-[40px] cursor-pointer rounded-md bg-white px-3 text-sm`}
+              className={`${styles.focusRing} h-10 cursor-pointer rounded-md bg-white px-3 py-0 text-sm leading-normal`}
               style={{
                 color: 'var(--mc-ink)',
                 border: '1px solid var(--mc-hairline-strong)',
@@ -390,7 +392,7 @@ export function FormulationComparisonLedger({
                           <div className="text-sm" style={{ color: 'var(--mc-ink)' }}>
                             {med.strength || '—'}
                             {med.dosageForm
-                              ? ` · ${isBn ? med.dosageFormBn || med.dosageForm : med.dosageForm}`
+                              ? ` · ${formatDosageFormLabel(med.dosageForm, med.dosageFormBn, locale)}`
                               : ''}
                           </div>
                           <div className="mt-0.5 text-xs" style={{ color: 'var(--mc-ink-muted)' }}>
@@ -406,16 +408,16 @@ export function FormulationComparisonLedger({
                           )}
                         </td>
 
-                        <td className={`${styles.tabularNum} text-right`}>
+                        <td className={`${styles.tabularNum} whitespace-nowrap text-right`}>
                           <div className="text-sm font-medium" style={{ color: 'var(--mc-ink)' }}>
                             {hasValidPrice(med.mrp) ? formatBDT(med.mrp, locale) : '—'}
                           </div>
                           <div className="mt-0.5 text-xs" style={{ color: 'var(--mc-ink-muted)' }}>
-                            {med.packUnit || (med.packSize ? `${med.packSize} units` : '—')}
+                            {formatPackUnitDisplay(med.packUnit, med.packSize)}
                           </div>
                         </td>
 
-                        <td className={`${styles.tabularNum} text-right`}>
+                        <td className={`${styles.tabularNum} whitespace-nowrap text-right`}>
                           <div className="text-base font-semibold" style={{ color: 'var(--mc-ink)' }}>
                             {hasValidPrice(med.unitPrice) ? formatBDT(med.unitPrice, locale) : '—'}
                           </div>
@@ -424,7 +426,7 @@ export function FormulationComparisonLedger({
                           </div>
                         </td>
 
-                        <td className="text-right">{renderPriceDifference(med)}</td>
+                        <td className="whitespace-nowrap text-right">{renderPriceDifference(med)}</td>
 
                         <td>
                           <div className="text-xs" style={{ color: 'var(--mc-ink-secondary)' }}>
@@ -520,7 +522,9 @@ export function FormulationComparisonLedger({
                         <span className="font-medium" style={{ color: 'var(--mc-ink)' }}>
                           {hasValidPrice(med.mrp) ? formatBDT(med.mrp, locale) : '—'}
                         </span>
-                        {med.packUnit ? ` (${med.packUnit})` : ''}
+                        {med.packUnit
+                          ? ` (${formatPackUnitDisplay(med.packUnit, med.packSize)})`
+                          : ''}
                       </div>
                       <div>{renderPriceDifference(med)}</div>
                     </div>

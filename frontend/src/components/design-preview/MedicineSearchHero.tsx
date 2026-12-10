@@ -5,7 +5,13 @@ import { Search, X } from 'lucide-react';
 import { Medicine } from '@/types/medicine';
 import { formatBDT, formatNumberBn } from '@/lib/utils';
 import styles from '@/app/design-preview/preview.module.css';
-import { PreviewLocale, SearchScope, hasValidPrice, normalizeToken } from './types';
+import {
+  PreviewLocale,
+  SearchScope,
+  formatDosageFormLabel,
+  hasValidPrice,
+  normalizeToken,
+} from './types';
 
 interface MedicineSearchHeroProps {
   locale: PreviewLocale;
@@ -147,6 +153,19 @@ export function MedicineSearchHero({
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
+
+  // Keep search input in sync when toggling language if it holds the selected brand label
+  useEffect(() => {
+    setQuery((prev) => {
+      if (!prev) return prev;
+      if (prev === selectedMedicine.brandName || prev === selectedMedicine.brandNameBn) {
+        return locale === 'bn' && selectedMedicine.brandNameBn
+          ? selectedMedicine.brandNameBn
+          : selectedMedicine.brandName;
+      }
+      return prev;
+    });
+  }, [locale, selectedMedicine]);
 
   const handleChoose = (med: Medicine) => {
     onSelectMedicine(med);
@@ -387,7 +406,7 @@ export function MedicineSearchHero({
                               }
                         }
                       >
-                        {isBn ? DOSAGE_LABELS_BN[form] || form : form}
+                        {formatDosageFormLabel(form, DOSAGE_LABELS_BN[form], locale)}
                       </button>
                     );
                   })}
