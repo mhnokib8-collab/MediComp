@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { Medicine } from '@/types/medicine';
 import { formatBDT, formatNumberBn } from '@/lib/utils';
 import styles from '@/app/design-preview/preview.module.css';
@@ -259,26 +260,33 @@ export function FormulationComparisonLedger({
             >
               {isBn ? 'সাজান:' : 'Sort:'}
             </label>
-            <select
-              id="ledger-sort"
-              value={sortMode}
-              onChange={(e) => setSortMode(e.target.value as SortMode)}
-              className={`${styles.focusRing} h-9 cursor-pointer rounded-md bg-white px-2.5 py-0 text-xs leading-normal sm:h-10 sm:px-3 sm:text-sm`}
-              style={{
-                color: 'var(--mc-ink)',
-                border: '1px solid var(--mc-hairline-strong)',
-              }}
-            >
-              <option value="unit_asc">
-                {isBn ? 'প্রতি একক দাম (কম থেকে বেশি)' : 'Unit price (low to high)'}
-              </option>
-              <option value="unit_desc">
-                {isBn ? 'প্রতি একক দাম (বেশি থেকে কম)' : 'Unit price (high to low)'}
-              </option>
-              <option value="brand_asc">
-                {isBn ? 'ব্র্যান্ড নাম (A–Z)' : 'Brand name (A–Z)'}
-              </option>
-            </select>
+            <div className="relative">
+              <select
+                id="ledger-sort"
+                value={sortMode}
+                onChange={(e) => setSortMode(e.target.value as SortMode)}
+                className={`${styles.focusRing} cursor-pointer appearance-none rounded-md bg-white py-2 pl-3 pr-8 text-xs leading-snug sm:py-2 sm:text-sm`}
+                style={{
+                  color: 'var(--mc-ink)',
+                  border: '1px solid var(--mc-hairline-strong)',
+                }}
+              >
+                <option value="unit_asc">
+                  {isBn ? 'প্রতি একক দাম (কম থেকে বেশি)' : 'Unit price (low to high)'}
+                </option>
+                <option value="unit_desc">
+                  {isBn ? 'প্রতি একক দাম (বেশি থেকে কম)' : 'Unit price (high to low)'}
+                </option>
+                <option value="brand_asc">
+                  {isBn ? 'ব্র্যান্ড নাম (A–Z)' : 'Brand name (A–Z)'}
+                </option>
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+                style={{ color: 'var(--mc-ink-muted)' }}
+                aria-hidden="true"
+              />
+            </div>
           </div>
         </div>
 
