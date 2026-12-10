@@ -25,6 +25,7 @@ interface MedicineSearchBarProps {
   initialDosageForm?: string;
   showDosageFilters?: boolean;
   compact?: boolean;
+  onClear?: () => void;
   onAfterNavigate?: () => void;
 }
 
@@ -79,6 +80,7 @@ export function MedicineSearchBar({
   initialDosageForm = 'all',
   showDosageFilters = true,
   compact = false,
+  onClear,
   onAfterNavigate,
 }: MedicineSearchBarProps) {
   const isBn = locale === 'bn';
@@ -150,7 +152,7 @@ export function MedicineSearchBar({
   }, [medicines]);
 
   const { suggestions, totalMatches } = useMemo(() => {
-    if (!debouncedQuery.trim() && dosageFilter === 'all') {
+    if (!debouncedQuery.trim()) {
       return { suggestions: [], totalMatches: 0 };
     }
     const res = executeMedicineSearch(medicines, debouncedQuery, scope, dosageFilter, locale);
@@ -199,7 +201,7 @@ export function MedicineSearchBar({
       return;
     }
     const trimmed = query.trim();
-    if (!trimmed && dosageFilter === 'all') {
+    if (!trimmed) {
       inputRef.current?.focus();
       return;
     }
@@ -229,7 +231,8 @@ export function MedicineSearchBar({
     }
   };
 
-  const hasActiveQuery = query.trim().length > 0 || dosageFilter !== 'all';
+  // Only show autocomplete suggestions when the user actually types a query
+  const hasActiveQuery = query.trim().length > 0;
   const showDropdown = isOpen && hasActiveQuery;
 
   return (
@@ -284,15 +287,15 @@ export function MedicineSearchBar({
                 setActiveIndex(-1);
               }}
               onFocus={() => {
-                if (query.trim().length > 0 || dosageFilter !== 'all') {
+                if (query.trim().length > 0) {
                   setIsOpen(true);
                 }
               }}
               onKeyDown={handleKeyDown}
               placeholder={
                 isBn
-                  ? 'যেমন: Napa, Nexum, Paracetamol, Square...'
-                  : 'e.g. Napa, Nexum, Paracetamol, Square...'
+                  ? 'ব্র্যান্ড, জেনেরিক বা কোম্পানির নাম লিখুন...'
+                  : 'Enter brand, generic INN, or manufacturer...'
               }
               className={`${styles.focusRing} min-h-[44px] w-full rounded-lg bg-white pl-10 pr-10 text-sm transition-colors sm:min-h-[48px] sm:pl-11 sm:text-base`}
               style={{
@@ -316,6 +319,7 @@ export function MedicineSearchBar({
                     setDebouncedQuery('');
                     setActiveIndex(-1);
                     setIsOpen(false);
+                    if (onClear) onClear();
                     inputRef.current?.focus();
                   }}
                   aria-label={isBn ? 'অনুসন্ধান মুছুন' : 'Clear search'}

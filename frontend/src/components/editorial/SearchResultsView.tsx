@@ -391,6 +391,9 @@ export function SearchResultsView() {
               initialScope={urlScope}
               initialDosageForm={urlForm}
               compact
+              onClear={() => {
+                router.push(buildSearchUrl({ lang: locale }));
+              }}
             />
           </div>
         </section>
@@ -471,8 +474,8 @@ export function SearchResultsView() {
               </p>
               <p className="mt-2 text-sm" style={{ color: 'var(--mc-ink-muted)' }}>
                 {isBn
-                  ? 'উদাহরণ হিসেবে Napa, Nexum, Paracetamol বা Esomeprazole লিখে অনুসন্ধান করুন।'
-                  : 'Try searching for Napa, Nexum, Paracetamol, or Esomeprazole.'}
+                  ? 'অনুসন্ধান শুরু করতে উপরের সার্চ বক্সে ব্র্যান্ড, জেনেরিক বা প্রস্তুতকারকের নাম লিখুন।'
+                  : 'Enter a brand name, generic INN, or manufacturer in the search bar above to begin.'}
               </p>
             </div>
           ) : (

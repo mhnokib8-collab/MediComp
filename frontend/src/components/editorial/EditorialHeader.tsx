@@ -8,9 +8,14 @@ import { EditorialLocale } from '@/lib/medicinePricing';
 interface EditorialHeaderProps {
   locale: EditorialLocale;
   onChangeLocale: (locale: EditorialLocale) => void;
+  hasSelectedMedicine?: boolean;
 }
 
-export function EditorialHeader({ locale, onChangeLocale }: EditorialHeaderProps) {
+export function EditorialHeader({
+  locale,
+  onChangeLocale,
+  hasSelectedMedicine = false,
+}: EditorialHeaderProps) {
   const isBn = locale === 'bn';
 
   return (
@@ -46,13 +51,15 @@ export function EditorialHeader({ locale, onChangeLocale }: EditorialHeaderProps
           >
             {isBn ? 'অনুসন্ধান' : 'Search'}
           </a>
-          <a
-            href="#comparison-ledger"
-            className={`${styles.focusRing} text-sm font-medium transition-colors hover:opacity-100`}
-            style={{ color: 'var(--mc-ink-secondary)' }}
-          >
-            {isBn ? 'ফর্মুলেশন তুলনা' : 'Formulation Ledger'}
-          </a>
+          {hasSelectedMedicine && (
+            <a
+              href="#comparison-ledger"
+              className={`${styles.focusRing} text-sm font-medium transition-colors hover:opacity-100`}
+              style={{ color: 'var(--mc-ink-secondary)' }}
+            >
+              {isBn ? 'ফর্মুলেশন তুলনা' : 'Formulation Ledger'}
+            </a>
+          )}
           <a
             href="#price-sources"
             className={`${styles.focusRing} text-sm font-medium transition-colors hover:opacity-100`}
