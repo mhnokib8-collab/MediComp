@@ -1,22 +1,31 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useLanguage } from '@/context/LanguageContext';
 import { MEDICINES } from '@/data/bangladeshMedicines';
 import { Medicine } from '@/types/medicine';
 import styles from '@/styles/editorial.module.css';
-import { EditorialLocale } from '@/lib/medicinePricing';
 import { EditorialHeader } from '@/components/editorial/EditorialHeader';
 import { MedicineSearchHero } from '@/components/editorial/MedicineSearchHero';
 import { FormulationComparisonLedger } from '@/components/editorial/FormulationComparisonLedger';
 import { PriceProvenanceSection } from '@/components/editorial/PriceProvenanceSection';
 import { EditorialFooter } from '@/components/editorial/EditorialFooter';
+import { EditorialMedicineDetailModal } from '@/components/editorial/EditorialMedicineDetailModal';
 
 export default function HomePage() {
-  // Bengali-first production default with clean Bengali/English switcher
-  const [locale, setLocale] = useState<EditorialLocale>('bn');
+  // Single source of truth for language across /, /search, modals, and PWA components
+  const { locale, setLocale } = useLanguage();
 
   // Empty initial state: no medicine is preselected or displayed until the user searches
   const [selectedMedicine, setSelectedMedicine] = useState<Medicine | null>(null);
+
+  // Medicine details modal state keyed by stable record ID
+  const [detailMedicineId, setDetailMedicineId] = useState<string | null>(null);
+
+  const detailMedicine = useMemo(() => {
+    if (!detailMedicineId) return null;
+    return MEDICINES.find((m) => m.id === detailMedicineId) || null;
+  }, [detailMedicineId]);
 
   return (
     <div
@@ -40,6 +49,7 @@ export default function HomePage() {
             medicines={MEDICINES}
             selectedMedicine={selectedMedicine}
             onSelectMedicine={setSelectedMedicine}
+            onViewDetails={(med) => setDetailMedicineId(med.id)}
           />
         )}
 
@@ -51,6 +61,12 @@ export default function HomePage() {
       </main>
 
       <EditorialFooter locale={locale} />
+
+      <EditorialMedicineDetailModal
+        medicine={detailMedicine}
+        onClose={() => setDetailMedicineId(null)}
+        onCompareWithThis={(med) => setSelectedMedicine(med)}
+      />
     </div>
   );
 }

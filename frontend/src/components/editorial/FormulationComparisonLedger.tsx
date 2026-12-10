@@ -22,6 +22,7 @@ interface FormulationComparisonLedgerProps {
   medicines: Medicine[];
   selectedMedicine: Medicine;
   onSelectMedicine: (medicine: Medicine) => void;
+  onViewDetails?: (medicine: Medicine) => void;
 }
 
 type LedgerTab = 'exact' | 'other';
@@ -37,6 +38,7 @@ export function FormulationComparisonLedger({
   medicines,
   selectedMedicine,
   onSelectMedicine,
+  onViewDetails,
 }: FormulationComparisonLedgerProps) {
   const isBn = locale === 'bn';
   const [activeTab, setActiveTab] = useState<LedgerTab>('exact');
@@ -509,6 +511,19 @@ export function FormulationComparisonLedger({
                                 .filter(Boolean)
                                 .join(' · ') || '—'}
                             </div>
+                            {onViewDetails && (
+                              <button
+                                type="button"
+                                onClick={() => onViewDetails(med)}
+                                className={`${styles.focusRing} mt-2 cursor-pointer border-b pb-0.5 text-xs font-medium`}
+                                style={{
+                                  color: 'var(--mc-accent)',
+                                  borderColor: 'var(--mc-hairline-strong)',
+                                }}
+                              >
+                                {isBn ? 'বিস্তারিত দেখুন' : 'View Details'}
+                              </button>
+                            )}
                           </td>
                         </tr>
                       );
@@ -627,22 +642,37 @@ export function FormulationComparisonLedger({
                       </div>
                     )}
 
-                    {(med.dataSource || verificationLabel || priceTypeLabel) && (
+                    {(med.dataSource || verificationLabel || priceTypeLabel || onViewDetails) && (
                       <div
-                        className="mt-2 pt-2 text-[11px] leading-snug"
+                        className="mt-2 flex flex-wrap items-center justify-between gap-2 pt-2 text-[11px] leading-snug"
                         style={{
                           borderTop: '1px solid var(--mc-hairline)',
                           color: 'var(--mc-ink-muted)',
                         }}
                       >
-                        <span style={{ color: 'var(--mc-ink-secondary)' }}>
-                          {med.dataSource || ''}
-                        </span>
-                        {[priceTypeLabel, verificationLabel].filter(Boolean).length > 0 && (
-                          <span>
-                            {med.dataSource ? ' · ' : ''}
-                            {[priceTypeLabel, verificationLabel].filter(Boolean).join(' · ')}
+                        <div className="min-w-0">
+                          <span style={{ color: 'var(--mc-ink-secondary)' }}>
+                            {med.dataSource || ''}
                           </span>
+                          {[priceTypeLabel, verificationLabel].filter(Boolean).length > 0 && (
+                            <span>
+                              {med.dataSource ? ' · ' : ''}
+                              {[priceTypeLabel, verificationLabel].filter(Boolean).join(' · ')}
+                            </span>
+                          )}
+                        </div>
+                        {onViewDetails && (
+                          <button
+                            type="button"
+                            onClick={() => onViewDetails(med)}
+                            className={`${styles.focusRing} shrink-0 cursor-pointer border-b pb-0.5 text-xs font-medium`}
+                            style={{
+                              color: 'var(--mc-accent)',
+                              borderColor: 'var(--mc-hairline-strong)',
+                            }}
+                          >
+                            {isBn ? 'বিস্তারিত দেখুন' : 'View Details'}
+                          </button>
                         )}
                       </div>
                     )}

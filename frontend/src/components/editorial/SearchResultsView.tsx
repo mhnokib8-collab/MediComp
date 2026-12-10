@@ -4,11 +4,11 @@ import React, { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, ChevronDown } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 import { MEDICINES } from '@/data/bangladeshMedicines';
 import { formatBDT, formatNumberBn } from '@/lib/utils';
 import styles from '@/styles/editorial.module.css';
 import {
-  EditorialLocale,
   SearchScope,
   describeFormulationDifference,
   formatDosageFormLabel,
@@ -24,6 +24,7 @@ import {
 } from '@/lib/medicineSearch';
 import { MedicineSearchBar } from '@/components/editorial/MedicineSearchBar';
 import { EditorialFooter } from '@/components/editorial/EditorialFooter';
+import { EditorialMedicineDetailModal } from '@/components/editorial/EditorialMedicineDetailModal';
 
 type SortMode = 'unit_asc' | 'unit_desc' | 'brand_asc';
 
@@ -41,27 +42,40 @@ export function SearchResultsView() {
       : 'all';
   const urlForm = searchParams.get('form') || 'all';
   const urlId = searchParams.get('id') || '';
-  const urlLang: EditorialLocale = searchParams.get('lang') === 'en' ? 'en' : 'bn';
+  const urlLangParam = searchParams.get('lang');
 
-  const [locale, setLocale] = useState<EditorialLocale>(urlLang);
+  // Single source of truth for language via LanguageContext (persisted in localStorage)
+  const { locale, setLocale } = useLanguage();
   const [sortMode, setSortMode] = useState<SortMode>('unit_asc');
+  const [detailMedicineId, setDetailMedicineId] = useState<string | null>(null);
 
+  // Honor explicit ?lang=en|bn in shared URLs if provided
   useEffect(() => {
-    setLocale(urlLang);
-  }, [urlLang]);
+    if (urlLangParam === 'en' || urlLangParam === 'bn') {
+      setLocale(urlLangParam);
+    }
+  }, [urlLangParam, setLocale]);
 
   const isBn = locale === 'bn';
 
-  const handleChangeLocale = (nextLocale: EditorialLocale) => {
+  const detailMedicine = useMemo(() => {
+    if (!detailMedicineId) return null;
+    return MEDICINES.find((m) => m.id === detailMedicineId) || null;
+  }, [detailMedicineId]);
+
+  const handleChangeLocale = (nextLocale: 'bn' | 'en') => {
     setLocale(nextLocale);
-    const nextUrl = buildSearchUrl({
-      q: urlQ,
-      scope: urlScope,
-      form: urlForm,
-      id: urlId || undefined,
-      lang: nextLocale,
-    });
-    router.replace(nextUrl);
+    // If the current URL carried an explicit ?lang= override, clear it so the new choice persists on reload
+    if (urlLangParam) {
+      router.replace(
+        buildSearchUrl({
+          q: urlQ,
+          scope: urlScope,
+          form: urlForm,
+          id: urlId || undefined,
+        })
+      );
+    }
   };
 
   const explicitReference = useMemo(() => {
@@ -276,27 +290,40 @@ export function SearchResultsView() {
             )}
           </div>
 
-          {!isSelectedRef && (
+          <div className="flex shrink-0 items-center gap-4">
             <button
               type="button"
-              onClick={() => {
-                router.push(
-                  buildSearchUrl({
-                    q: med.brandName,
-                    id: med.id,
-                    lang: locale,
-                  })
-                );
-              }}
-              className={`${styles.focusRing} shrink-0 cursor-pointer border-b pb-0.5 text-xs font-medium`}
+              onClick={() => setDetailMedicineId(med.id)}
+              className={`${styles.focusRing} cursor-pointer border-b pb-0.5 text-xs font-medium`}
               style={{
-                color: 'var(--mc-accent)',
+                color: 'var(--mc-ink-secondary)',
                 borderColor: 'var(--mc-hairline-strong)',
               }}
             >
-              {isBn ? 'এই ফর্মুলেশন তুলনা করুন' : 'Compare this formulation'}
+              {isBn ? 'বিস্তারিত দেখুন' : 'View Details'}
             </button>
-          )}
+
+            {!isSelectedRef && (
+              <button
+                type="button"
+                onClick={() => {
+                  router.push(
+                    buildSearchUrl({
+                      q: med.brandName,
+                      id: med.id,
+                    })
+                  );
+                }}
+                className={`${styles.focusRing} cursor-pointer border-b pb-0.5 text-xs font-medium`}
+                style={{
+                  color: 'var(--mc-accent)',
+                  borderColor: 'var(--mc-hairline-strong)',
+                }}
+              >
+                {isBn ? 'এই ফর্মুলেশন তুলনা করুন' : 'Compare this formulation'}
+              </button>
+            )}
+          </div>
         </div>
       </article>
     );
@@ -392,7 +419,7 @@ export function SearchResultsView() {
               initialDosageForm={urlForm}
               compact
               onClear={() => {
-                router.push(buildSearchUrl({ lang: locale }));
+                router.push('/search');
               }}
             />
           </div>
@@ -564,6 +591,19 @@ export function SearchResultsView() {
       </main>
 
       <EditorialFooter locale={locale} />
+
+      <EditorialMedicineDetailModal
+        medicine={detailMedicine}
+        onClose={() => setDetailMedicineId(null)}
+        onCompareWithThis={(med) => {
+          router.push(
+            buildSearchUrl({
+              q: med.brandName,
+              id: med.id,
+            })
+          );
+        }}
+      />
     </div>
   );
 }

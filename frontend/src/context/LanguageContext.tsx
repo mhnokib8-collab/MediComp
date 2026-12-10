@@ -1,7 +1,9 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { Locale, translations } from '@/lib/i18n';
+
+const LOCALE_STORAGE_KEY = 'medicompare_locale';
 
 interface LanguageContextType {
   locale: Locale;
@@ -13,24 +15,46 @@ interface LanguageContextType {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocale] = useState<Locale>('en');
+  // Bengali ('bn') is the default language for new visitors and matches <html lang="bn"> for hydration safety
+  const [locale, setLocaleState] = useState<Locale>('bn');
 
   useEffect(() => {
-    const saved = localStorage.getItem('medicompare_locale') as Locale;
-    if (saved === 'en' || saved === 'bn') {
-      setLocale(saved);
+    try {
+      const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+      if (saved === 'en' || saved === 'bn') {
+        setLocaleState(saved);
+      }
+    } catch {
+      // Ignore storage errors in restricted/private browser contexts
     }
   }, []);
 
-  const handleSetLocale = (newLocale: Locale) => {
-    setLocale(newLocale);
-    localStorage.setItem('medicompare_locale', newLocale);
-  };
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = locale;
+    }
+  }, [locale]);
 
-  const toggleLocale = () => {
-    const next = locale === 'en' ? 'bn' : 'en';
-    handleSetLocale(next);
-  };
+  const handleSetLocale = useCallback((newLocale: Locale) => {
+    setLocaleState(newLocale);
+    try {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, newLocale);
+    } catch {
+      // Ignore storage errors in restricted/private browser contexts
+    }
+  }, []);
+
+  const toggleLocale = useCallback(() => {
+    setLocaleState((prev) => {
+      const next: Locale = prev === 'en' ? 'bn' : 'en';
+      try {
+        window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage errors in restricted/private browser contexts
+      }
+      return next;
+    });
+  }, []);
 
   const t = translations[locale];
 

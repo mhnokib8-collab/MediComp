@@ -176,7 +176,6 @@ export function MedicineSearchBar({
       scope: nextParams.scope ?? scope,
       form: nextParams.form ?? dosageFilter,
       id: nextParams.id,
-      lang: locale,
     });
     router.push(url);
     if (onAfterNavigate) onAfterNavigate();
