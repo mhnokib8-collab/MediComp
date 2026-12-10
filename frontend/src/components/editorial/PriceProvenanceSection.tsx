@@ -1,56 +1,49 @@
 'use client';
 
-import React, { useMemo } from 'react';
-import { Medicine } from '@/types/medicine';
-import { formatNumberBn } from '@/lib/utils';
+import React, { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { Medicine, PriceType, VerificationStatus } from '@/types/medicine';
 import styles from '@/styles/editorial.module.css';
-import {
-  EditorialLocale,
-  formatPriceTypeLabel,
-  formatVerificationLabel,
-} from '@/lib/medicinePricing';
+import { EditorialLocale } from '@/lib/medicinePricing';
 
 interface PriceProvenanceSectionProps {
   locale: EditorialLocale;
-  medicines: Medicine[];
+  medicines?: Medicine[];
   selectedMedicine: Medicine;
+}
+
+function getConsumerPriceType(priceType: PriceType | undefined, isBn: boolean): string {
+  if (priceType === 'OFFICIAL_MRP') {
+    return isBn ? 'নির্ধারিত খুচরা মূল্য (MRP)' : 'Maximum Retail Price (MRP)';
+  }
+  if (priceType === 'MANUFACTURER_LISTED') {
+    return isBn ? 'প্রস্তুতকারকের তালিকাভুক্ত মূল্য' : 'Manufacturer-listed price';
+  }
+  if (priceType === 'VERIFIED_PHARMACY') {
+    return isBn ? 'ফার্মেসি তথ্যসূত্র' : 'Pharmacy reference price';
+  }
+  return '—';
+}
+
+function getConsumerRecordStatus(status: VerificationStatus | undefined, isBn: boolean): string {
+  if (status === 'OFFICIAL_VERIFIED') {
+    return isBn ? 'সরকারি তালিকা থেকে সংগৃহীত' : 'Sourced from official registry';
+  }
+  if (status === 'SECONDARY_VERIFIED') {
+    return isBn ? 'সেকেন্ডারি তালিকা থেকে সংগৃহীত' : 'Sourced from secondary catalog';
+  }
+  return '—';
 }
 
 export function PriceProvenanceSection({
   locale,
-  medicines,
   selectedMedicine,
 }: PriceProvenanceSectionProps) {
   const isBn = locale === 'bn';
+  const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
 
-  const datasetSummary = useMemo(() => {
-    const sourceCounts = new Map<string, number>();
-    const uniqueGenerics = new Set<string>();
-    const uniqueManufacturers = new Set<string>();
-
-    for (const med of medicines) {
-      if (med.dataSource && med.dataSource.trim()) {
-        const src = med.dataSource.trim();
-        sourceCounts.set(src, (sourceCounts.get(src) || 0) + 1);
-      }
-      if (med.genericName) uniqueGenerics.add(med.genericName.trim().toLowerCase());
-      if (med.manufacturer) uniqueManufacturers.add(med.manufacturer.trim().toLowerCase());
-    }
-
-    const sources = Array.from(sourceCounts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6);
-
-    return {
-      totalLoaded: medicines.length,
-      uniqueGenericsCount: uniqueGenerics.size,
-      uniqueManufacturersCount: uniqueManufacturers.size,
-      sources,
-    };
-  }, [medicines]);
-
-  const selectedVerification = formatVerificationLabel(selectedMedicine.verificationStatus, locale);
-  const selectedPriceType = formatPriceTypeLabel(selectedMedicine.priceType, locale);
+  const priceTypeText = getConsumerPriceType(selectedMedicine.priceType, isBn);
+  const recordStatusText = getConsumerRecordStatus(selectedMedicine.verificationStatus, isBn);
 
   return (
     <section id="price-sources" className={styles.provenanceBand}>
@@ -60,111 +53,63 @@ export function PriceProvenanceSection({
             className={`${styles.serifHeading} text-2xl sm:text-3xl`}
             style={{ color: 'var(--mc-ink)' }}
           >
-            {isBn
-              ? 'ওষুধের দাম কীভাবে পড়া উচিত এবং তথ্যসূত্র কী'
-              : 'Understanding medicine prices and recorded sources'}
+            {isBn ? 'দামের তথ্যসূত্র ও নির্ভরযোগ্যতা' : 'Price source & reliability'}
           </h2>
-          <p className="mt-2.5 text-sm sm:text-base" style={{ color: 'var(--mc-ink-secondary)' }}>
+          <p className="mt-2 text-sm sm:text-base" style={{ color: 'var(--mc-ink-secondary)' }}>
             {isBn
-              ? 'প্রতিটি ওষুধের দাম ও নিবন্ধন তথ্য বর্তমান ডেটাসেটে সংরক্ষিত রেকর্ড অনুযায়ী প্রদর্শিত হয়। কোনো তথ্য অনুপস্থিত থাকলে তা অনুমান বা তৈরি করা হয় না।'
-              : 'Every price and registration detail reflects the metadata stored in the loaded dataset. Missing fields are left blank rather than estimated.'}
+              ? 'নির্বাচিত ওষুধের দামের উৎস এবং সাধারণভাবে দাম তুলনা করার নিয়মগুলো নিচে সহজভাবে দেওয়া হলো।'
+              : 'Where the displayed price comes from and how to read per-piece comparisons safely.'}
           </p>
         </div>
 
         <div
-          className="mt-10 grid grid-cols-1 gap-10 pt-8 lg:grid-cols-12 lg:gap-12"
+          className="mt-8 grid grid-cols-1 gap-8 pt-7 lg:grid-cols-12 lg:gap-12"
           style={{ borderTop: '1px solid var(--mc-hairline)' }}
         >
-          <div className="space-y-7 lg:col-span-6">
-            <div>
-              <h3 className="text-base font-semibold" style={{ color: 'var(--mc-ink)' }}>
-                {isBn
-                  ? 'কেন প্রতি পিস দাম (৳/পিস) মূল তুলনার মাপকাঠি'
-                  : 'Why per-piece price (৳/piece) is the primary indicator'}
-              </h3>
-              <p className="mt-2 max-w-[60ch] text-sm" style={{ color: 'var(--mc-ink-secondary)' }}>
-                {isBn
-                  ? 'বিভিন্ন প্রস্তুতকারকের প্যাক সাইজ ভিন্ন হতে পারে (যেমন: ১০টির স্ট্রিপ, ৬টির প্যাক বা ১০০টির বক্স)। তাই প্রতিটি পিস (ট্যাবলেট/ক্যাপসুল) বা এককের দামকে প্রধান হিসেবে দেখানো হয়েছে এবং পূর্ণ প্যাক MRP সহায়ক তথ্য হিসেবে আলাদা রাখা হয়েছে।'
-                  : 'Pack sizes vary across manufacturers (strips of 10, packs of 5, or boxes of 100). Showing the individual per-piece price first—with full pack MRP as supporting context—lets you compare across manufacturers without manual division.'}
-              </p>
-            </div>
+          {/* Column 1: Compact Selected-Medicine Source & Reliability Panel */}
+          <div className="lg:col-span-6">
+            <div className={`${styles.provenanceSurface} rounded-xl p-4 sm:p-5`}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3" style={{ borderBottom: '1px solid var(--mc-hairline)' }}>
+                <h3 className="text-sm font-semibold sm:text-base" style={{ color: 'var(--mc-ink)' }}>
+                  {selectedMedicine.brandName}
+                </h3>
+                <span className="text-xs" style={{ color: 'var(--mc-ink-muted)' }}>
+                  {selectedMedicine.genericName}
+                </span>
+              </div>
 
-            <div className="pt-6" style={{ borderTop: '1px solid var(--mc-hairline)' }}>
-              <h3 className="text-base font-semibold" style={{ color: 'var(--mc-ink)' }}>
-                {isBn
-                  ? 'মাত্রা, ডোজেজ ফর্ম, প্রয়োগপথ ও রিলিজ মেকানিজম'
-                  : 'Why strength, form, route, and release mechanism are separated'}
-              </h3>
-              <p className="mt-2 max-w-[60ch] text-sm" style={{ color: 'var(--mc-ink-secondary)' }}>
-                {isBn
-                  ? 'একই জেনেরিক নাম থাকলেও Immediate Release ও Extended Release (XR) বা Enteric Coated ওষুধ শরীরে ভিন্নভাবে কাজ করে। তাই কেবল হুবহু মিলে যাওয়া ফর্মুলেশনগুলোই মূল তুলনা তালিকায় রাখা হয়েছে।'
-                  : 'Even with the same generic molecule, Immediate Release, Extended Release (XR), and Enteric Coated products behave differently in the body. Only exact formulation matches appear in the primary ledger.'}
-              </p>
-            </div>
-
-            <div className="pt-6" style={{ borderTop: '1px solid var(--mc-hairline)' }}>
-              <h3 className="text-base font-semibold" style={{ color: 'var(--mc-ink)' }}>
-                {isBn ? 'চিকিৎসা নিরাপত্তা নির্দেশিকা' : 'Clinical safety boundary'}
-              </h3>
-              <p className="mt-2 max-w-[60ch] text-sm" style={{ color: 'var(--mc-ink-secondary)' }}>
-                {isBn
-                  ? 'MediCompare BD কেবল তথ্যের স্বচ্ছতা নিশ্চিত করার একটি প্ল্যাটফর্ম। এটি চিকিৎসা পরামর্শ, রোগ নির্ণয় বা স্বয়ংক্রিয় ওষুধ পরিবর্তনের নির্দেশনা দেয় না। যেকোনো ওষুধ পরিবর্তনের আগে রেজিস্টার্ড চিকিৎসকের পরামর্শ নিন।'
-                  : 'MediCompare BD is an informational price reference. It does not provide clinical advice, diagnosis, or automated substitution. Consult a registered doctor before altering any prescribed medication.'}
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-8 lg:col-span-6">
-            <div className={`${styles.provenanceSurface} rounded-xl p-4 sm:p-6`}>
-              <h3 className="text-base font-semibold" style={{ color: 'var(--mc-ink)' }}>
-                {isBn
-                  ? `নির্বাচিত রেকর্ডের তথ্যসূত্র — ${selectedMedicine.brandName}`
-                  : `Recorded provenance — ${selectedMedicine.brandName}`}
-              </h3>
-
-              <dl className="mt-4 divide-y text-sm" style={{ borderColor: 'var(--mc-hairline)' }}>
-                <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between sm:gap-4">
-                  <dt style={{ color: 'var(--mc-ink-muted)' }}>
-                    {isBn ? 'তথ্যসূত্র (Data Source)' : 'Data source'}
+              {/* 4 Default Consumer-Friendly Fields */}
+              <dl className="divide-y text-sm" style={{ borderColor: 'var(--mc-hairline)' }}>
+                <div className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                  <dt className="text-xs sm:text-sm" style={{ color: 'var(--mc-ink-muted)' }}>
+                    {isBn ? 'তথ্যসূত্র' : 'Data source'}
                   </dt>
                   <dd className="font-medium sm:text-right" style={{ color: 'var(--mc-ink)' }}>
                     {selectedMedicine.dataSource || '—'}
                   </dd>
                 </div>
 
-                <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between sm:gap-4">
-                  <dt style={{ color: 'var(--mc-ink-muted)' }}>
-                    {isBn ? 'মূল্যের ধরন (Price Type)' : 'Price type'}
+                <div className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                  <dt className="text-xs sm:text-sm" style={{ color: 'var(--mc-ink-muted)' }}>
+                    {isBn ? 'মূল্যের ধরন' : 'Price type'}
                   </dt>
                   <dd className="font-medium sm:text-right" style={{ color: 'var(--mc-ink)' }}>
-                    {selectedPriceType || '—'}
+                    {priceTypeText}
                   </dd>
                 </div>
 
-                <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between sm:gap-4">
-                  <dt style={{ color: 'var(--mc-ink-muted)' }}>
-                    {isBn ? 'রেকর্ডের অবস্থা' : 'Record status'}
+                <div className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                  <dt className="text-xs sm:text-sm" style={{ color: 'var(--mc-ink-muted)' }}>
+                    {isBn ? 'তথ্যের অবস্থা' : 'Record status'}
                   </dt>
                   <dd className="font-medium sm:text-right" style={{ color: 'var(--mc-ink)' }}>
-                    {selectedVerification || '—'}
+                    {recordStatusText}
                   </dd>
                 </div>
 
-                <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between sm:gap-4">
-                  <dt style={{ color: 'var(--mc-ink-muted)' }}>
-                    {isBn ? 'নিবন্ধন নম্বর (DAR)' : 'Registration (DAR)'}
-                  </dt>
-                  <dd
-                    className={`${styles.tabularNum} font-medium sm:text-right`}
-                    style={{ color: 'var(--mc-ink)' }}
-                  >
-                    {selectedMedicine.registrationNumber || '—'}
-                  </dd>
-                </div>
-
-                <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between sm:gap-4">
-                  <dt style={{ color: 'var(--mc-ink-muted)' }}>
-                    {isBn ? 'সর্বশেষ যাচাই তারিখ' : 'Last verified date'}
+                <div className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                  <dt className="text-xs sm:text-sm" style={{ color: 'var(--mc-ink-muted)' }}>
+                    {isBn ? 'সর্বশেষ তথ্য যাচাই' : 'Last checked'}
                   </dt>
                   <dd
                     className={`${styles.tabularNum} font-medium sm:text-right`}
@@ -174,47 +119,117 @@ export function PriceProvenanceSection({
                   </dd>
                 </div>
               </dl>
-            </div>
 
+              {/* Collapsible Technical Details ("আরও বিস্তারিত তথ্য") */}
+              <div className="mt-2 pt-2.5" style={{ borderTop: '1px solid var(--mc-hairline)' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowTechnicalDetails((prev) => !prev)}
+                  aria-expanded={showTechnicalDetails}
+                  aria-controls="provenance-technical-details"
+                  className={`${styles.focusRing} flex w-full cursor-pointer items-center justify-between py-1 text-xs font-medium transition-colors sm:text-sm`}
+                  style={{ color: 'var(--mc-accent)' }}
+                >
+                  <span>{isBn ? 'আরও বিস্তারিত তথ্য' : 'More technical details'}</span>
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform duration-200 ${
+                      showTechnicalDetails ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {showTechnicalDetails && (
+                  <dl
+                    id="provenance-technical-details"
+                    className="mt-2 divide-y text-xs sm:text-sm"
+                    style={{
+                      borderTop: '1px solid var(--mc-hairline)',
+                      borderColor: 'var(--mc-hairline)',
+                    }}
+                  >
+                    <div className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                      <dt style={{ color: 'var(--mc-ink-muted)' }}>
+                        {isBn ? 'নিবন্ধন নম্বর (DAR)' : 'Registration number (DAR)'}
+                      </dt>
+                      <dd
+                        className={`${styles.tabularNum} font-medium sm:text-right`}
+                        style={{ color: 'var(--mc-ink)' }}
+                      >
+                        {selectedMedicine.registrationNumber || '—'}
+                      </dd>
+                    </div>
+
+                    {(selectedMedicine.route || selectedMedicine.releaseMechanism) && (
+                      <div className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                        <dt style={{ color: 'var(--mc-ink-muted)' }}>
+                          {isBn ? 'প্রয়োগপথ ও রিলিজ' : 'Route & release'}
+                        </dt>
+                        <dd className="font-medium sm:text-right" style={{ color: 'var(--mc-ink)' }}>
+                          {[selectedMedicine.route, selectedMedicine.releaseMechanism]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </dd>
+                      </div>
+                    )}
+
+                    {(selectedMedicine.therapeuticClass || selectedMedicine.therapeuticClassBn) && (
+                      <div className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                        <dt style={{ color: 'var(--mc-ink-muted)' }}>
+                          {isBn ? 'থেরাপিউটিক শ্রেণি' : 'Therapeutic class'}
+                        </dt>
+                        <dd className="font-medium sm:text-right" style={{ color: 'var(--mc-ink)' }}>
+                          {isBn
+                            ? selectedMedicine.therapeuticClassBn || selectedMedicine.therapeuticClass
+                            : selectedMedicine.therapeuticClass}
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
+              </div>
+
+              {/* Transparent Non-Guarantee Attribution Notice */}
+              <p
+                className="mt-3 pt-3 text-[11px] leading-relaxed sm:text-xs"
+                style={{
+                  borderTop: '1px solid var(--mc-hairline)',
+                  color: 'var(--mc-ink-muted)',
+                }}
+              >
+                {isBn
+                  ? 'MediCompare BD নিজে কোনো ওষুধের মান বা সরকারি অনুমোদন যাচাই করে না; এখানে কেবল সংশ্লিষ্ট তালিকাভুক্ত তথ্যসূত্রের দাম ও তথ্য সহজভাবে দেখানো হয়।'
+                  : 'MediCompare BD does not independently verify or certify regulatory status; it transparently displays pricing and formulation details recorded by the cited source.'}
+              </p>
+            </div>
+          </div>
+
+          {/* Column 2: Consumer-Friendly Reading Guidance */}
+          <div className="space-y-6 lg:col-span-6">
             <div>
               <h3 className="text-base font-semibold" style={{ color: 'var(--mc-ink)' }}>
                 {isBn
-                  ? 'বর্তমান ডেটাসেটে থাকা উৎসসমূহ'
-                  : 'Sources present in the loaded dataset'}
+                  ? 'কেন প্রতি পিস দাম (৳/পিস) মূল তুলনার মাপকাঠি'
+                  : 'Why per-piece price (৳/piece) is shown first'}
               </h3>
-              <p className="mt-1.5 text-xs sm:text-sm" style={{ color: 'var(--mc-ink-muted)' }}>
+              <p className="mt-1.5 max-w-[60ch] text-sm" style={{ color: 'var(--mc-ink-secondary)' }}>
                 {isBn
-                  ? `বর্তমানে লোডকৃত ${formatNumberBn(datasetSummary.totalLoaded)}টি রেকর্ডে ${formatNumberBn(datasetSummary.uniqueGenericsCount)}টি জেনেরিক ও ${formatNumberBn(datasetSummary.uniqueManufacturersCount)}টি প্রস্তুতকারক অন্তর্ভুক্ত।`
-                  : `${datasetSummary.totalLoaded.toLocaleString()} loaded records covering ${datasetSummary.uniqueGenericsCount.toLocaleString()} generics and ${datasetSummary.uniqueManufacturersCount.toLocaleString()} manufacturers.`}
+                  ? 'বিভিন্ন প্রস্তুতকারকের প্যাক সাইজ ভিন্ন হতে পারে (যেমন: ১০টির স্ট্রিপ, ৬টির প্যাক বা ১০০টির বক্স)। তাই প্রতিটি পিসের দামকে প্রধান হিসেবে দেখানো হয়েছে এবং পূর্ণ প্যাক MRP সহায়ক তথ্য হিসেবে রাখা হয়েছে।'
+                  : 'Pack sizes differ across manufacturers (strips of 10, packs of 5, or boxes of 100). Leading with the individual per-piece price lets you compare fairly without manual division.'}
               </p>
+            </div>
 
-              {datasetSummary.sources.length > 0 && (
-                <ul
-                  className="mt-3 divide-y text-sm"
-                  style={{
-                    borderTop: '1px solid var(--mc-hairline)',
-                    borderBottom: '1px solid var(--mc-hairline)',
-                    borderColor: 'var(--mc-hairline)',
-                  }}
-                >
-                  {datasetSummary.sources.map(([sourceName, count]) => (
-                    <li
-                      key={sourceName}
-                      className="flex items-baseline justify-between gap-4 py-2.5"
-                    >
-                      <span style={{ color: 'var(--mc-ink-secondary)' }}>{sourceName}</span>
-                      <span
-                        className={`${styles.tabularNum} shrink-0 text-xs font-medium`}
-                        style={{ color: 'var(--mc-ink-muted)' }}
-                      >
-                        {isBn
-                          ? `${formatNumberBn(count)}টি রেকর্ড`
-                          : `${count.toLocaleString()} records`}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <div className="pt-5" style={{ borderTop: '1px solid var(--mc-hairline)' }}>
+              <h3 className="text-base font-semibold" style={{ color: 'var(--mc-ink)' }}>
+                {isBn
+                  ? 'একই ফর্মুলেশন ও চিকিৎসা নিরাপত্তা'
+                  : 'Matching formulations & medical safety'}
+              </h3>
+              <p className="mt-1.5 max-w-[60ch] text-sm" style={{ color: 'var(--mc-ink-secondary)' }}>
+                {isBn
+                  ? 'একই জেনেরিক নাম থাকলেও ভিন্ন মাত্রা, ডোজেজ ফর্ম বা রিলিজ মেকানিজম শরীরে ভিন্নভাবে কাজ করে। যেকোনো ওষুধ পরিবর্তনের আগে অবশ্যই রেজিস্টার্ড চিকিৎসকের পরামর্শ নিন।'
+                  : 'Products with the same generic name can behave differently when strength, dosage form, or release mechanism varies. Always consult a registered physician before changing a prescribed medicine.'}
+              </p>
             </div>
           </div>
         </div>
