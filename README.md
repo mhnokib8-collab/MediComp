@@ -3,6 +3,7 @@
 > *“Compare Medicines. Understand Better. Save Smarter.”*  
 > *“ওষুধ চিনুন, দাম তুলনা করুন, সচেতন সিদ্ধান্ত নিন।”*
 
+[![Live Demo](https://img.shields.io/badge/Live%20Website-medicomp--nine.vercel.app-2E7D32?style=for-the-badge&logo=vercel)](https://medicomp-nine.vercel.app)
 [![Supabase](https://img.shields.io/badge/Database-Supabase%20PostgreSQL-3ECF8E?style=for-the-badge&logo=supabase)](https://supabase.com)
 [![Next.js](https://img.shields.io/badge/Next.js-14-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
@@ -11,9 +12,9 @@
 
 ---
 
-## 🌐 Deployment
+## 🌐 Live Production Deployment
 
-- **Hosting:** Ready for deployment on **Vercel** (`frontend/` root directory)
+- **Live Production URL:** 👉 **[https://medicomp-nine.vercel.app](https://medicomp-nine.vercel.app)**
 - **Cloud Database:** **Supabase PostgreSQL 17** (with local SQLite fallback)
 - **Dataset Scale:** **21,646** Verified DGDA medicines with sub-5ms typeahead search.
 
