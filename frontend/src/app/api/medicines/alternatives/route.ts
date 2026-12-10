@@ -1,164 +1,166 @@
 import { NextRequest, NextResponse } from 'next/server';
-import path from 'path';
-import fs from 'fs';
+import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import {
+  getLocalSQLite,
+  mapSqliteRowToMedicine,
+  mapSupabaseRowToMedicine,
+} from '@/lib/apiHelpers';
+import { MEDICINES } from '@/data/bangladeshMedicines';
+import { Medicine } from '@/types/medicine';
+import { isExactFormulationMatch, normalizeGenericKey, resolveMedicinePricing } from '@/lib/medicinePricing';
 
-let dbInstance: any = null;
+const SAFETY_NOTICE =
+  'Exact formulation matches share active ingredients, strength, dosage form, route, and release mechanism. This does not imply clinical bioequivalence—consult a registered physician before altering any prescribed medication.';
 
-function getDatabase() {
-  if (dbInstance) return dbInstance;
-  try {
-    const { DatabaseSync } = require('node:sqlite');
-    let dbPath = path.resolve(process.cwd(), '../backend/medicompare.db');
-    if (!fs.existsSync(dbPath)) {
-      dbPath = path.resolve(process.cwd(), 'medicompare.db');
+function sortByReliableUnitPrice(list: Medicine[]): Medicine[] {
+  return [...list].sort((a, b) => {
+    const aPrice = resolveMedicinePricing(a, 'en').unitPrice ?? Number.POSITIVE_INFINITY;
+    const bPrice = resolveMedicinePricing(b, 'en').unitPrice ?? Number.POSITIVE_INFINITY;
+    if (aPrice !== bPrice) return aPrice - bPrice;
+    return a.brandName.localeCompare(b.brandName);
+  });
+}
+
+function buildAlternativesPayload(
+  target: Medicine,
+  sameGenericCandidates: Medicine[],
+  source: string,
+  isFallback: boolean,
+  isPartialDataset: boolean
+) {
+  const exactMatches: Medicine[] = [];
+  const alternativeFormulations: Medicine[] = [];
+
+  for (const cand of sameGenericCandidates) {
+    if (isExactFormulationMatch(target, cand)) {
+      exactMatches.push(cand);
+    } else {
+      alternativeFormulations.push(cand);
     }
-    if (!fs.existsSync(dbPath)) {
-      dbPath = path.resolve(process.cwd(), '../medicompare.db');
-    }
-    if (fs.existsSync(dbPath)) {
-      dbInstance = new DatabaseSync(dbPath);
-      return dbInstance;
-    }
-  } catch (err) {
-    console.error('Failed to initialize node:sqlite:', err);
   }
-  return null;
+
+  const sortedExact = sortByReliableUnitPrice(exactMatches);
+  const sortedAlt = sortByReliableUnitPrice(alternativeFormulations).slice(0, 50);
+
+  return {
+    source,
+    isFallback,
+    isPartialDataset,
+    reference_medicine: target,
+    exactMatches: sortedExact,
+    exact_composition_matches: sortedExact,
+    total_exact_matches: sortedExact.length,
+    alternativeFormulations: sortedAlt,
+    alternative_formulations_count: sortedAlt.length,
+    alternative_formulations_sample: sortedAlt,
+    medical_safety_notice: SAFETY_NOTICE,
+  };
 }
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const medicineId = searchParams.get('id');
+  const medicineId = (searchParams.get('id') || '').trim();
 
-  if (!medicineId) {
-    return NextResponse.json({ error: 'Missing medicine id' }, { status: 400 });
+  if (!medicineId || medicineId.length > 100) {
+    return NextResponse.json({ error: 'Missing or invalid medicine id' }, { status: 400 });
   }
 
-  const db = getDatabase();
-  if (!db) {
-    return NextResponse.json({ error: 'Database unavailable' }, { status: 500 });
-  }
+  // 1. Primary: Supabase PostgreSQL
+  if (isSupabaseConfigured) {
+    try {
+      const { data: targetRow, error: targetErr } = await supabase
+        .from('view_medicine_full')
+        .select('*')
+        .eq('id', medicineId)
+        .maybeSingle();
 
-  try {
-    // 1. Fetch reference target
-    const targetSql = `
-      SELECT m.*, g.inn_name as genericName, g.inn_name_bn as genericNameBn,
-             g.therapeutic_class as therapeuticClass, g.therapeutic_class_bn as therapeuticClassBn,
-             mfr.name as manufacturer, mfr.name_bn as manufacturerBn
-      FROM medicines m
-      JOIN generics g ON m.generic_id = g.id
-      JOIN manufacturers mfr ON m.manufacturer_id = mfr.id
-      WHERE m.id = ?
-    `;
-    const target = db.prepare(targetSql).get(medicineId);
-    if (!target) {
-      return NextResponse.json({ error: 'Reference medicine not found' }, { status: 404 });
-    }
-
-    // 2. Fetch Exact bioequivalent matches (same generic, same strength, same form)
-    const exactSql = `
-      SELECT m.id, m.brand_name as brandName, m.brand_name_bn as brandNameBn,
-             g.inn_name as genericName, g.inn_name_bn as genericNameBn,
-             m.generic_id as genericId, m.strength, m.dosage_form as dosageForm,
-             m.dosage_form_bn as dosageFormBn, m.route, m.release_mechanism as releaseMechanism,
-             mfr.name as manufacturer, mfr.name_bn as manufacturerBn, m.manufacturer_id as manufacturerId,
-             m.unit_price as unitPrice, m.mrp, m.pack_size as packSize, m.pack_unit as packUnit,
-             m.price_type as priceType, m.registration_number as registrationNumber,
-             m.verification_status as verificationStatus, m.is_prescription_required as isPrescriptionRequired,
-             m.data_source as dataSource, m.last_verified_at as lastVerifiedDate,
-             g.therapeutic_class as therapeuticClass, g.therapeutic_class_bn as therapeuticClassBn,
-             m.indications_summary as indicationsSummary, m.safety_advice as safetyAdvice
-      FROM medicines m
-      JOIN generics g ON m.generic_id = g.id
-      JOIN manufacturers mfr ON m.manufacturer_id = mfr.id
-      WHERE m.generic_id = ? 
-        AND LOWER(m.strength) = LOWER(?)
-        AND LOWER(m.dosage_form) = LOWER(?)
-      ORDER BY m.unit_price ASC
-      LIMIT 100
-    `;
-    const exactRows = db.prepare(exactSql).all(target.generic_id, target.strength, target.dosage_form);
-
-    // 3. Fetch Alternative formulations (same generic, differing strength or dosage form)
-    const altSql = `
-      SELECT m.id, m.brand_name as brandName, m.brand_name_bn as brandNameBn,
-             g.inn_name as genericName, g.inn_name_bn as genericNameBn,
-             m.generic_id as genericId, m.strength, m.dosage_form as dosageForm,
-             m.dosage_form_bn as dosageFormBn, m.route, m.release_mechanism as releaseMechanism,
-             mfr.name as manufacturer, mfr.name_bn as manufacturerBn, m.manufacturer_id as manufacturerId,
-             m.unit_price as unitPrice, m.mrp, m.pack_size as packSize, m.pack_unit as packUnit,
-             m.price_type as priceType, m.registration_number as registrationNumber,
-             m.verification_status as verificationStatus, m.is_prescription_required as isPrescriptionRequired,
-             m.data_source as dataSource, m.last_verified_at as lastVerifiedDate,
-             g.therapeutic_class as therapeuticClass, g.therapeutic_class_bn as therapeuticClassBn,
-             m.indications_summary as indicationsSummary, m.safety_advice as safetyAdvice
-      FROM medicines m
-      JOIN generics g ON m.generic_id = g.id
-      JOIN manufacturers mfr ON m.manufacturer_id = mfr.id
-      WHERE m.generic_id = ? 
-        AND (LOWER(m.strength) != LOWER(?) OR LOWER(m.dosage_form) != LOWER(?))
-      ORDER BY m.brand_name ASC
-      LIMIT 50
-    `;
-    const altRows = db.prepare(altSql).all(target.generic_id, target.strength, target.dosage_form);
-
-    const formatRow = (r: any) => {
-      const activeIngredients = [];
-      const gName = r.genericName || '';
-      if (gName.includes('+')) {
-        for (const p of gName.split('+')) {
-          if (p.trim()) activeIngredients.push({ name: p.trim(), strength: r.strength });
+      if (!targetErr) {
+        if (!targetRow) {
+          return NextResponse.json({ error: 'Reference medicine not found' }, { status: 404 });
         }
-      } else {
-        activeIngredients.push({ name: gName, strength: r.strength });
-      }
-      return {
-        ...r,
-        isPrescriptionRequired: Boolean(r.isPrescriptionRequired),
-        activeIngredients,
-      };
-    };
 
-    return NextResponse.json({
-      reference_medicine: formatRow({
-        id: target.id,
-        brandName: target.brand_name,
-        brandNameBn: target.brand_name_bn,
-        genericName: target.genericName,
-        genericNameBn: target.genericNameBn,
-        genericId: target.generic_id,
-        strength: target.strength,
-        dosageForm: target.dosage_form,
-        dosageFormBn: target.dosage_form_bn,
-        route: target.route,
-        releaseMechanism: target.release_mechanism,
-        manufacturer: target.manufacturer,
-        manufacturerBn: target.manufacturerBn,
-        manufacturerId: target.manufacturer_id,
-        unitPrice: target.unit_price,
-        mrp: target.mrp,
-        packSize: target.pack_size,
-        packUnit: target.pack_unit,
-        priceType: target.price_type,
-        registrationNumber: target.registration_number,
-        verificationStatus: target.verification_status,
-        isPrescriptionRequired: target.is_prescription_required,
-        dataSource: target.data_source,
-        lastVerifiedDate: target.last_verified_at,
-        therapeuticClass: target.therapeuticClass,
-        therapeuticClassBn: target.therapeuticClassBn,
-        indicationsSummary: target.indications_summary,
-        safetyAdvice: target.safety_advice,
-      }),
-      exactMatches: exactRows.map(formatRow),
-      exact_composition_matches: exactRows.map(formatRow),
-      total_exact_matches: exactRows.length,
-      alternativeFormulations: altRows.map(formatRow),
-      alternative_formulations_count: altRows.length,
-      alternative_formulations_sample: altRows.map(formatRow),
-      medical_safety_notice: "Exact composition matches share identical Active Pharmaceutical Ingredients (API), strength, and dosage form. Any substitution must be evaluated and approved by a registered doctor.",
-    });
-  } catch (error: any) {
-    console.error('Alternatives API error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+        const target = mapSupabaseRowToMedicine(targetRow);
+        const { data: peerRows, error: peerErr } = await supabase
+          .from('view_medicine_full')
+          .select('*')
+          .eq('generic_id', target.genericId)
+          .limit(250);
+
+        if (!peerErr && Array.isArray(peerRows)) {
+          const peers = peerRows.map(mapSupabaseRowToMedicine);
+          return NextResponse.json(
+            buildAlternativesPayload(target, peers, 'supabase_postgresql', false, false)
+          );
+        }
+      }
+    } catch (supaErr) {
+      console.warn('Supabase alternatives lookup failed, falling back:', supaErr);
+    }
   }
+
+  // 2. Secondary Fallback: Local SQLite
+  const db = getLocalSQLite();
+  if (db) {
+    try {
+      const targetSql = `
+        SELECT m.id, m.brand_name as brandName, m.brand_name_bn as brandNameBn,
+               g.inn_name as genericName, g.inn_name_bn as genericNameBn,
+               m.generic_id as genericId, m.strength, m.dosage_form as dosageForm,
+               m.dosage_form_bn as dosageFormBn, m.route, m.release_mechanism as releaseMechanism,
+               mfr.name as manufacturer, mfr.name_bn as manufacturerBn, m.manufacturer_id as manufacturerId,
+               m.unit_price as unitPrice, m.mrp, m.pack_size as packSize, m.pack_unit as packUnit,
+               m.price_type as priceType, m.registration_number as registrationNumber,
+               m.verification_status as verificationStatus, m.is_prescription_required as isPrescriptionRequired,
+               m.data_source as dataSource, m.last_verified_at as lastVerifiedDate,
+               g.therapeutic_class as therapeuticClass, g.therapeutic_class_bn as therapeuticClassBn,
+               m.indications_summary as indicationsSummary, m.safety_advice as safetyAdvice
+        FROM medicines m
+        JOIN generics g ON m.generic_id = g.id
+        JOIN manufacturers mfr ON m.manufacturer_id = mfr.id
+        WHERE m.id = ?
+      `;
+      const targetRaw = db.prepare(targetSql).get(medicineId);
+      if (targetRaw) {
+        const target = mapSqliteRowToMedicine(targetRaw);
+        const peersSql = `
+          SELECT m.id, m.brand_name as brandName, m.brand_name_bn as brandNameBn,
+                 g.inn_name as genericName, g.inn_name_bn as genericNameBn,
+                 m.generic_id as genericId, m.strength, m.dosage_form as dosageForm,
+                 m.dosage_form_bn as dosageFormBn, m.route, m.release_mechanism as releaseMechanism,
+                 mfr.name as manufacturer, mfr.name_bn as manufacturerBn, m.manufacturer_id as manufacturerId,
+                 m.unit_price as unitPrice, m.mrp, m.pack_size as packSize, m.pack_unit as packUnit,
+                 m.price_type as priceType, m.registration_number as registrationNumber,
+                 m.verification_status as verificationStatus, m.is_prescription_required as isPrescriptionRequired,
+                 m.data_source as dataSource, m.last_verified_at as lastVerifiedDate,
+                 g.therapeutic_class as therapeuticClass, g.therapeutic_class_bn as therapeuticClassBn,
+                 m.indications_summary as indicationsSummary, m.safety_advice as safetyAdvice
+          FROM medicines m
+          JOIN generics g ON m.generic_id = g.id
+          JOIN manufacturers mfr ON m.manufacturer_id = mfr.id
+          WHERE m.generic_id = ?
+          LIMIT 250
+        `;
+        const peerRows = db.prepare(peersSql).all(target.genericId);
+        const peers = peerRows.map(mapSqliteRowToMedicine);
+        return NextResponse.json(
+          buildAlternativesPayload(target, peers, 'sqlite_local_fallback', true, false)
+        );
+      }
+    } catch (error) {
+      console.error('SQLite alternatives lookup failed:', error);
+    }
+  }
+
+  // 3. Last-Resort Fallback: Bundled subset dataset (explicitly flagged)
+  const bundledTarget = MEDICINES.find((m) => m.id === medicineId);
+  if (!bundledTarget) {
+    return NextResponse.json({ error: 'Reference medicine not found' }, { status: 404 });
+  }
+
+  const targetGenericKey = normalizeGenericKey(bundledTarget);
+  const bundledPeers = MEDICINES.filter((m) => normalizeGenericKey(m) === targetGenericKey);
+
+  return NextResponse.json(
+    buildAlternativesPayload(bundledTarget, bundledPeers, 'bundled_subset_fallback', true, true)
+  );
 }

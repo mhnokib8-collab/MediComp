@@ -8,7 +8,6 @@ import { PreviewLocale } from '@/components/design-preview/types';
 import { EditorialHeader } from '@/components/design-preview/EditorialHeader';
 import { MedicineSearchHero } from '@/components/design-preview/MedicineSearchHero';
 import { FormulationComparisonLedger } from '@/components/design-preview/FormulationComparisonLedger';
-import { PriceProvenanceSection } from '@/components/design-preview/PriceProvenanceSection';
 import { EditorialFooter } from '@/components/design-preview/EditorialFooter';
 
 export default function DesignPreviewPage() {
@@ -48,13 +47,6 @@ export default function DesignPreviewPage() {
           medicines={MEDICINES}
           selectedMedicine={selectedMedicine}
           onSelectMedicine={setSelectedMedicine}
-        />
-
-        {/* Band 3: Understanding Prices & Sources */}
-        <PriceProvenanceSection
-          locale={locale}
-          medicines={MEDICINES}
-          selectedMedicine={selectedMedicine}
         />
       </main>
 

@@ -10,7 +10,6 @@ import { MedicineSearchHero } from '@/components/editorial/MedicineSearchHero';
 import { EditorialCategoryBrowse } from '@/components/editorial/EditorialCategoryBrowse';
 import { FormulationComparisonLedger } from '@/components/editorial/FormulationComparisonLedger';
 import { EditorialManufacturerDirectory } from '@/components/editorial/EditorialManufacturerDirectory';
-import { PriceProvenanceSection } from '@/components/editorial/PriceProvenanceSection';
 import { EditorialFAQSection } from '@/components/editorial/EditorialFAQSection';
 import { EditorialFooter } from '@/components/editorial/EditorialFooter';
 import { EditorialMedicineDetailModal } from '@/components/editorial/EditorialMedicineDetailModal';
@@ -62,13 +61,7 @@ export default function HomePage() {
         {/* 4. Manufacturer Directory */}
         <EditorialManufacturerDirectory />
 
-        {/* 5. Price Source & Reliability Guidance */}
-        <PriceProvenanceSection
-          locale={locale}
-          selectedMedicine={selectedMedicine}
-        />
-
-        {/* 6. Consumer FAQ Accordion */}
+        {/* 5. Consumer FAQ Accordion */}
         <EditorialFAQSection />
       </main>
 

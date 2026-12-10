@@ -75,13 +75,6 @@ export function EditorialHeader({
             {isBn ? 'প্রস্তুতকারক' : 'Manufacturers'}
           </a>
           <a
-            href="#price-sources"
-            className={`${styles.focusRing} text-sm font-medium transition-colors hover:opacity-100`}
-            style={{ color: 'var(--mc-ink-secondary)' }}
-          >
-            {isBn ? 'তথ্যসূত্র' : 'Sources'}
-          </a>
-          <a
             href="#faq"
             className={`${styles.focusRing} text-sm font-medium transition-colors hover:opacity-100`}
             style={{ color: 'var(--mc-ink-secondary)' }}

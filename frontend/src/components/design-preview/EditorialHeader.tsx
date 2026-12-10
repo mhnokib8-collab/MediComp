@@ -52,13 +52,6 @@ export function EditorialHeader({ locale, onChangeLocale }: EditorialHeaderProps
           >
             {isBn ? 'ফর্মুলেশন তুলনা' : 'Formulation Ledger'}
           </a>
-          <a
-            href="#price-sources"
-            className={`${styles.focusRing} text-sm font-medium transition-colors hover:opacity-100`}
-            style={{ color: 'var(--mc-ink-secondary)' }}
-          >
-            {isBn ? 'দাম ও তথ্যসূত্র' : 'Prices & Sources'}
-          </a>
         </nav>
 
         {/* Bengali / English Segmented Toggle */}
