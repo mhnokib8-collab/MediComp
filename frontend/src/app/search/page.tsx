@@ -1,5 +1,5 @@
 import React, { Suspense } from 'react';
-import { SearchResultsView } from '@/components/design-preview/SearchResultsView';
+import { SearchResultsView } from '@/components/editorial/SearchResultsView';
 
 export default function SearchPage() {
   return (

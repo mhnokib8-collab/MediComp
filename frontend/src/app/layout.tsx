@@ -1,12 +1,47 @@
 import type { Metadata, Viewport } from 'next';
+import {
+  Newsreader,
+  Plus_Jakarta_Sans,
+  Noto_Serif_Bengali,
+  Noto_Sans_Bengali,
+} from 'next/font/google';
 import './globals.css';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { PwaManager } from '@/components/PwaManager';
 
+const newsreader = Newsreader({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-editorial-serif',
+  display: 'swap',
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-editorial-sans',
+  display: 'swap',
+});
+
+const notoSerifBengali = Noto_Serif_Bengali({
+  subsets: ['bengali', 'latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-editorial-bn-serif',
+  display: 'swap',
+});
+
+const notoSansBengali = Noto_Sans_Bengali({
+  subsets: ['bengali', 'latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-editorial-bn-sans',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
   applicationName: 'MediCompare BD',
   title: 'MediCompare BD — Bangladesh Medicine Intelligence & Price Comparison',
-  description: 'Explore verified medicine information, compare matching brands, and understand potential healthcare savings across Bangladesh. DGDA-aligned.',
+  description:
+    'Explore verified medicine information, compare matching formulations by per-piece price, and understand medicine price sources across Bangladesh.',
   manifest: '/manifest.webmanifest',
   keywords: [
     'Bangladesh medicine price',
@@ -42,8 +77,9 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'MediCompare BD — Compare Medicines. Understand Better. Save Smarter.',
-    description: 'Verify active ingredients, discover equivalent generic brands, and calculate pharmaceutical cost savings across Bangladesh.',
-    locale: 'en_BD',
+    description:
+      'Compare per-piece prices across matching formulations and inspect recorded medicine price sources in Bangladesh.',
+    locale: 'bn_BD',
     type: 'website',
   },
 };
@@ -54,8 +90,8 @@ export const viewport: Viewport = {
   maximumScale: 5,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#0D9488' },
-    { media: '(prefers-color-scheme: dark)', color: '#0B1F33' },
+    { media: '(prefers-color-scheme: light)', color: '#F3F7FC' },
+    { media: '(prefers-color-scheme: dark)', color: '#192038' },
   ],
 };
 
@@ -65,8 +101,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="h-full">
-      <body className="flex min-h-full flex-col bg-brand-bg text-brand-text antialiased">
+    <html
+      lang="bn"
+      className={`h-full ${newsreader.variable} ${plusJakarta.variable} ${notoSerifBengali.variable} ${notoSansBengali.variable}`}
+    >
+      <body className="flex min-h-full flex-col bg-[#F8FAFD] text-[#192038] antialiased">
         <LanguageProvider>
           {children}
           <PwaManager />
