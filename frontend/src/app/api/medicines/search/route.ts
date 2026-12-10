@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import {
+  checkApiRateLimit,
   getLocalSQLite,
   mapSqliteRowToMedicine,
   mapSupabaseRowToMedicine,
+  methodNotAllowedResponse,
   parseBoundedInt,
+  rateLimitedResponse,
   sanitizePostgrestTerm,
 } from '@/lib/apiHelpers';
 import { MEDICINES } from '@/data/bangladeshMedicines';
@@ -14,6 +17,11 @@ import { SearchScope } from '@/lib/medicinePricing';
 const VALID_TYPES = new Set(['all', 'brand', 'generic', 'mfr', 'manufacturer']);
 
 export async function GET(request: NextRequest) {
+  const rate = checkApiRateLimit(request);
+  if (!rate.allowed) {
+    return rateLimitedResponse(rate.retryAfterSeconds);
+  }
+
   const { searchParams } = new URL(request.url);
   const rawQ = (searchParams.get('q') || '').trim();
   const rawType = (searchParams.get('type') || 'all').toLowerCase().trim();
@@ -204,13 +212,34 @@ export async function GET(request: NextRequest) {
   const sorted = sortByUnitPrice(res.items, 'unit_asc');
   const paged = sorted.slice(offset, offset + limit).map((item) => item.med);
 
-  return NextResponse.json({
-    total_matches: res.totalCount,
-    offset,
-    limit,
-    source: 'bundled_subset_fallback',
-    isFallback: true,
-    isPartialDataset: true,
-    results: paged,
-  });
+  return NextResponse.json(
+    {
+      total_matches: res.totalCount,
+      offset,
+      limit,
+      source: 'bundled_subset_fallback',
+      isFallback: true,
+      isPartialDataset: true,
+      results: paged,
+    },
+    {
+      headers: {
+        'Cache-Control': 'private, no-cache',
+        'X-RateLimit-Remaining': String(rate.remaining),
+      },
+    }
+  );
+}
+
+export async function POST() {
+  return methodNotAllowedResponse();
+}
+export async function PUT() {
+  return methodNotAllowedResponse();
+}
+export async function PATCH() {
+  return methodNotAllowedResponse();
+}
+export async function DELETE() {
+  return methodNotAllowedResponse();
 }

@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import {
+  checkApiRateLimit,
   getLocalSQLite,
   mapSqliteRowToMedicine,
   mapSupabaseRowToMedicine,
+  methodNotAllowedResponse,
+  rateLimitedResponse,
 } from '@/lib/apiHelpers';
 import { MEDICINES } from '@/data/bangladeshMedicines';
 import { Medicine } from '@/types/medicine';
@@ -58,6 +61,11 @@ function buildAlternativesPayload(
 }
 
 export async function GET(request: NextRequest) {
+  const rate = checkApiRateLimit(request);
+  if (!rate.allowed) {
+    return rateLimitedResponse(rate.retryAfterSeconds);
+  }
+
   const { searchParams } = new URL(request.url);
   const medicineId = (searchParams.get('id') || '').trim();
 
@@ -161,6 +169,25 @@ export async function GET(request: NextRequest) {
   const bundledPeers = MEDICINES.filter((m) => normalizeGenericKey(m) === targetGenericKey);
 
   return NextResponse.json(
-    buildAlternativesPayload(bundledTarget, bundledPeers, 'bundled_subset_fallback', true, true)
+    buildAlternativesPayload(bundledTarget, bundledPeers, 'bundled_subset_fallback', true, true),
+    {
+      headers: {
+        'Cache-Control': 'private, no-cache',
+        'X-RateLimit-Remaining': String(rate.remaining),
+      },
+    }
   );
+}
+
+export async function POST() {
+  return methodNotAllowedResponse();
+}
+export async function PUT() {
+  return methodNotAllowedResponse();
+}
+export async function PATCH() {
+  return methodNotAllowedResponse();
+}
+export async function DELETE() {
+  return methodNotAllowedResponse();
 }

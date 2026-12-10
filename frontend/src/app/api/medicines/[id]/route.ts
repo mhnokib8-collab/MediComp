@@ -1,16 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import {
+  checkApiRateLimit,
   getLocalSQLite,
   mapSqliteRowToMedicine,
   mapSupabaseRowToMedicine,
+  methodNotAllowedResponse,
+  rateLimitedResponse,
 } from '@/lib/apiHelpers';
 import { MEDICINES } from '@/data/bangladeshMedicines';
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const rate = checkApiRateLimit(request);
+  if (!rate.allowed) {
+    return rateLimitedResponse(rate.retryAfterSeconds);
+  }
+
   const medicineId = (params?.id || '').trim();
   if (!medicineId || medicineId.length > 100) {
     return NextResponse.json({ error: 'Invalid medicine id' }, { status: 400 });
@@ -81,9 +89,30 @@ export async function GET(
     return NextResponse.json({ error: 'Medicine not found' }, { status: 404 });
   }
 
-  return NextResponse.json({
-    ...bundled,
-    source: 'bundled_subset_fallback',
-    isFallback: true,
-  });
+  return NextResponse.json(
+    {
+      ...bundled,
+      source: 'bundled_subset_fallback',
+      isFallback: true,
+    },
+    {
+      headers: {
+        'Cache-Control': 'private, no-cache',
+        'X-RateLimit-Remaining': String(rate.remaining),
+      },
+    }
+  );
+}
+
+export async function POST() {
+  return methodNotAllowedResponse();
+}
+export async function PUT() {
+  return methodNotAllowedResponse();
+}
+export async function PATCH() {
+  return methodNotAllowedResponse();
+}
+export async function DELETE() {
+  return methodNotAllowedResponse();
 }

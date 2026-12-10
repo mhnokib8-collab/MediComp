@@ -1,6 +1,92 @@
 import path from 'path';
 import fs from 'fs';
+import { NextRequest, NextResponse } from 'next/server';
 import { Medicine } from '@/types/medicine';
+
+interface RateLimitBucket {
+  count: number;
+  resetAt: number;
+}
+
+const rateLimitStore = new Map<string, RateLimitBucket>();
+const MAX_RATE_LIMIT_KEYS = 2000;
+
+/**
+ * Lightweight per-IP sliding-window rate limiter for public read-only medicine APIs.
+ * Protects against automated scraping/abuse without adding CAPTCHAs or login barriers.
+ */
+export function checkApiRateLimit(
+  request: NextRequest,
+  options: { maxRequests?: number; windowMs?: number } = {}
+): { allowed: boolean; remaining: number; retryAfterSeconds: number } {
+  const maxRequests = options.maxRequests ?? 90;
+  const windowMs = options.windowMs ?? 60_000;
+  const now = Date.now();
+
+  const forwarded = request.headers.get('x-forwarded-for');
+  const clientIp =
+    (forwarded ? forwarded.split(',')[0].trim() : '') ||
+    request.headers.get('x-real-ip') ||
+    'local';
+
+  // Opportunistic cleanup to keep memory bounded
+  if (rateLimitStore.size > MAX_RATE_LIMIT_KEYS) {
+    rateLimitStore.forEach((bucket, key) => {
+      if (bucket.resetAt <= now) rateLimitStore.delete(key);
+    });
+  }
+
+  const existing = rateLimitStore.get(clientIp);
+  if (!existing || existing.resetAt <= now) {
+    rateLimitStore.set(clientIp, { count: 1, resetAt: now + windowMs });
+    return {
+      allowed: true,
+      remaining: Math.max(0, maxRequests - 1),
+      retryAfterSeconds: Math.ceil(windowMs / 1000),
+    };
+  }
+
+  if (existing.count >= maxRequests) {
+    return {
+      allowed: false,
+      remaining: 0,
+      retryAfterSeconds: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
+    };
+  }
+
+  existing.count += 1;
+  return {
+    allowed: true,
+    remaining: Math.max(0, maxRequests - existing.count),
+    retryAfterSeconds: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
+  };
+}
+
+export function rateLimitedResponse(retryAfterSeconds: number): NextResponse {
+  return NextResponse.json(
+    { error: 'Too many requests. Please try again shortly.' },
+    {
+      status: 429,
+      headers: {
+        'Retry-After': String(retryAfterSeconds),
+        'Cache-Control': 'no-store',
+      },
+    }
+  );
+}
+
+export function methodNotAllowedResponse(): NextResponse {
+  return NextResponse.json(
+    { error: 'Method not allowed. This endpoint is read-only (GET).' },
+    {
+      status: 405,
+      headers: {
+        Allow: 'GET',
+        'Cache-Control': 'no-store',
+      },
+    }
+  );
+}
 
 /**
  * Removes PostgREST filter syntax metacharacters so user search input
