@@ -540,12 +540,12 @@ export function MedicineSearchBar({
                   : `${totalMatches.toLocaleString()} matching records`}
               </span>
             )}
-            {!isSearching && totalMatches > 0 && (
+            {!isSearching && !isFetchingApi && totalMatches > 0 && (
               <span>{isBn ? 'Enter চাপুন বা নির্বাচন করুন' : 'Press Enter or select'}</span>
             )}
           </div>
 
-          {!isSearching && suggestions.length === 0 ? (
+          {!isSearching && !isFetchingApi && suggestions.length === 0 ? (
             <div className="px-4 py-5 text-sm" style={{ color: 'var(--mc-ink-secondary)' }}>
               <p className="font-medium" style={{ color: 'var(--mc-ink)' }}>
                 {isBn

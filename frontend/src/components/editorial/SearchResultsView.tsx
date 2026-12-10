@@ -24,6 +24,7 @@ import {
   sortByUnitPrice,
 } from '@/lib/medicineSearch';
 import { MedicineSearchBar } from '@/components/editorial/MedicineSearchBar';
+import { EditorialHeader } from '@/components/editorial/EditorialHeader';
 import { EditorialFooter } from '@/components/editorial/EditorialFooter';
 import { EditorialMedicineDetailModal } from '@/components/editorial/EditorialMedicineDetailModal';
 import { EditorialSavingsCalculator } from '@/components/editorial/EditorialSavingsCalculator';
@@ -468,86 +469,21 @@ export function SearchResultsView() {
 
   return (
     <div lang={locale} className={locale === 'bn' ? styles.langBn : undefined}>
-      <header className={styles.masthead}>
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3.5 py-2.5 sm:px-6 sm:py-3.5 lg:px-8">
-          <Link
-            href="/"
-            className={`${styles.focusRing} inline-flex min-h-[40px] items-center gap-2 text-left`}
-          >
-            <span
-              className="h-2 w-2 shrink-0 rounded-full sm:h-2.5 sm:w-2.5"
-              style={{ backgroundColor: 'var(--mc-accent)' }}
-              aria-hidden="true"
-            />
-            <span
-              className={`${styles.serifHeading} whitespace-nowrap text-base sm:text-xl`}
-              style={{ color: 'var(--mc-ink)' }}
-            >
-              MediCompare BD
-            </span>
-          </Link>
-
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className={`${styles.focusRing} hidden items-center gap-1.5 text-sm font-medium sm:inline-flex`}
-              style={{ color: 'var(--mc-ink-secondary)' }}
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              {isBn ? 'হোমপেজ' : 'Home'}
-            </Link>
-
-            <div
-              role="group"
-              aria-label={isBn ? 'ভাষা নির্বাচন করুন' : 'Select language'}
-              className="inline-flex shrink-0 items-center rounded-md p-0.5"
-              style={{
-                backgroundColor: 'var(--mc-lavender-mist)',
-                border: '1px solid var(--mc-hairline)',
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => handleChangeLocale('bn')}
-                aria-pressed={isBn}
-                className={`${styles.focusRing} min-h-[34px] cursor-pointer rounded px-2.5 text-xs font-medium transition-colors sm:min-h-[36px] sm:px-3 sm:text-sm`}
-                style={
-                  isBn
-                    ? {
-                        backgroundColor: 'var(--mc-paper)',
-                        color: 'var(--mc-ink)',
-                        boxShadow: '0 1px 2px rgba(25, 32, 56, 0.08)',
-                      }
-                    : { color: 'var(--mc-ink-muted)' }
-                }
-              >
-                বাংলা
-              </button>
-              <button
-                type="button"
-                onClick={() => handleChangeLocale('en')}
-                aria-pressed={!isBn}
-                className={`${styles.focusRing} min-h-[34px] cursor-pointer rounded px-2.5 text-xs font-medium transition-colors sm:min-h-[36px] sm:px-3 sm:text-sm`}
-                style={
-                  !isBn
-                    ? {
-                        backgroundColor: 'var(--mc-paper)',
-                        color: 'var(--mc-ink)',
-                        boxShadow: '0 1px 2px rgba(25, 32, 56, 0.08)',
-                      }
-                    : { color: 'var(--mc-ink-muted)' }
-                }
-              >
-                EN
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
+      <EditorialHeader locale={locale} onChangeLocale={handleChangeLocale} />
 
       <main className="min-h-[72vh]">
         <section className={styles.heroBand}>
           <div className="mx-auto max-w-6xl px-3.5 py-6 sm:px-6 sm:py-8 lg:px-8">
+            <div className="mb-3">
+              <Link
+                href="/"
+                className={`${styles.focusRing} inline-flex items-center gap-1.5 text-xs font-medium sm:text-sm`}
+                style={{ color: 'var(--mc-ink-secondary)' }}
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                {isBn ? 'হোমপেজে ফিরে যান' : 'Back to Home'}
+              </Link>
+            </div>
             <MedicineSearchBar
               locale={locale}
               medicines={MEDICINES}
@@ -581,9 +517,13 @@ export function SearchResultsView() {
                     : 'Medicine search results'}
               </h1>
               <p className="mt-1 text-sm" style={{ color: 'var(--mc-ink-muted)' }}>
-                {isBn
-                  ? `মোট ${formatNumberBn(totalDisplayed)}টি রেকর্ড পাওয়া গেছে — প্রতি পিস কম দাম অনুযায়ী সাজানো`
-                  : `${totalDisplayed.toLocaleString()} records found — ordered by lowest per-piece price`}
+                {isLoadingApi && totalDisplayed === 0
+                  ? isBn
+                    ? 'সম্পূর্ণ ডেটাবেস থেকে খোঁজা হচ্ছে...'
+                    : 'Searching full database...'
+                  : isBn
+                    ? `মোট ${formatNumberBn(totalDisplayed)}টি রেকর্ড পাওয়া গেছে — প্রতি পিস কম দাম অনুযায়ী সাজানো`
+                    : `${totalDisplayed.toLocaleString()} records found — ordered by lowest per-piece price`}
               </p>
             </div>
 
